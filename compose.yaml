@@ -1,0 +1,104 @@
+# ──────────────────────────────────────────────────────────────
+# Mini-CDN 26  ·  compose.yaml
+# Phase 2: origin + edge nginx services.
+# Clients (Phase 4) and DNS (Phase 3) remain busybox placeholders.
+#
+# All containers start with network_mode:none; setup scripts
+# attach veth interfaces and configure addresses later.
+# ──────────────────────────────────────────────────────────────
+name: minicdn26
+
+# ── Shared base for placeholder containers ────────────────────
+x-node: &node
+  image: busybox:1.37.0-glibc@sha256:42a9ff19af33811ee466b24c66384461d37c32dcc28d1d27d49b8aca816bd5ee
+  command: ["sleep", "infinity"]
+  network_mode: none
+  restart: "no"
+  read_only: true
+  cap_drop: ["ALL"]
+  security_opt: ["no-new-privileges:true"]
+  labels:
+    edu.minicdn26.phase: "1"
+
+# ── Shared base for nginx containers ─────────────────────────
+x-nginx: &nginx
+  image: nginx:1.27-alpine
+  network_mode: none
+  restart: "no"
+  read_only: true
+  cap_drop: ["ALL"]
+  security_opt: ["no-new-privileges:true"]
+  # Nginx needs writable /tmp and /run even with read_only:true
+  tmpfs:
+    - /tmp
+    - /run
+
+services:
+  # ── Origin  ─────────────────────────────────────────────────
+  origin:
+    <<: *nginx
+    labels:
+      edu.minicdn26.phase: "2"
+      edu.minicdn26.role: "origin"
+    volumes:
+      - ./configs/nginx/origin.conf:/etc/nginx/nginx.conf:ro
+      - ./data:/usr/share/nginx/html:ro
+      - origin-logs:/var/log/nginx
+
+  # ── Edge caches ─────────────────────────────────────────────
+  # All three share the same edge.conf; $hostname differentiates
+  # them via the X-Edge-ID response header.
+  e1:
+    <<: *nginx
+    hostname: e1
+    labels:
+      edu.minicdn26.phase: "2"
+      edu.minicdn26.role: "edge"
+    volumes:
+      - ./configs/nginx/edge.conf:/etc/nginx/nginx.conf:ro
+      - e1-cache:/var/cache/nginx/edge
+      - e1-logs:/var/log/nginx
+
+  e2:
+    <<: *nginx
+    hostname: e2
+    labels:
+      edu.minicdn26.phase: "2"
+      edu.minicdn26.role: "edge"
+    volumes:
+      - ./configs/nginx/edge.conf:/etc/nginx/nginx.conf:ro
+      - e2-cache:/var/cache/nginx/edge
+      - e2-logs:/var/log/nginx
+
+  e3:
+    <<: *nginx
+    hostname: e3
+    labels:
+      edu.minicdn26.phase: "2"
+      edu.minicdn26.role: "edge"
+    volumes:
+      - ./configs/nginx/edge.conf:/etc/nginx/nginx.conf:ro
+      - e3-cache:/var/cache/nginx/edge
+      - e3-logs:/var/log/nginx
+
+  # ── Clients (Phase 4 placeholder) ──────────────────────────
+  c1:
+    <<: *node
+  c2:
+    <<: *node
+  c3:
+    <<: *node
+
+  # ── DNS redirector (Phase 3 placeholder) ────────────────────
+  dns:
+    <<: *node
+
+# ── Named volumes ────────────────────────────────────────────
+volumes:
+  origin-logs:
+  e1-cache:
+  e1-logs:
+  e2-cache:
+  e2-logs:
+  e3-cache:
+  e3-logs:
