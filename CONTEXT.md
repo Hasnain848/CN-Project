@@ -56,21 +56,33 @@ These are design inputs, not verified implementation facts.
 ## Current state
 
 - Available inputs: course brief, proposal PDF/DOCX, topology PDF.
-- Completed: initial Markdown documentation, repository conventions, empty component folders.
-- Phase 1 code: `compose.yaml` (8 busybox placeholders, pinned digest), `scripts/lab.py` (doctor/probe/up/down/verify), `configs/topology.json`, `tests/test_lab.py` (14 tests passing), `docs/PHASE1.md` (execution guide).
-- Not started: application code (Nginx, DNS, workload), dependency manifests, network scripts beyond lab.py, automated checks, experiments.
-- Not verified: Linux host capabilities, Docker permissions, IFB availability, runtime versions, performance.
-- Phase status: Phase 0 complete; Phase 1 code complete, pending Linux validation; Phases 2-7 not started.
-- Next step: Run Phase 1 on Ubuntu 24.04 — `doctor`, `probe`, `docker compose up -d`, `up`, `verify`, `down`, repeat.
+- Phase 0: ✅ Complete — documentation, folder scaffold, repository conventions.
+- Phase 1: ⚠️ Code complete, pending Linux validation — `lab.py` (doctor/probe/up/down/verify), `topology.json`, `compose.yaml`, 14 tests passing, `PHASE1.md` guide.
+- Phase 2: ⚠️ Code complete, pending Linux validation — `catalogue.py` (1000×64KiB objects), `origin.conf`, `edge.conf`, compose updated with nginx:1.27-alpine, 16 tests passing.
+- Phase 3: ⚠️ Code complete, pending Linux validation — `server.py` (DNS redirector with UDP+TCP, subnet routing, health monitor), `policy.json`, 25 tests passing.
+- Phase 4: ⚠️ Code complete, pending Linux validation — `scheduler.py` (Zipf schedule generator, workload client), 15 tests passing.
+- Phase 5-7: ❌ Not started — experiment orchestration, evaluation, submission.
+- Total: 70/70 unit tests passing on Windows. All code is standard-library Python.
+- Not verified: Linux host capabilities, Docker permissions, IFB availability, runtime performance.
+- Next step: Clone on Ubuntu 24.04 and validate Phases 1-4 end-to-end. See CLAUDE.md for detailed instructions.
+
+## Decisions made during implementation
+
+- Seeds: 42 (primary), 137 (secondary), 2026 (tertiary).
+- Catalogue: 1000 objects × 64 KiB, deterministic from seed, SHA-256 manifest.
+- DNS: standard library implementation (no dnslib dependency), starts all edges healthy.
+- Unknown subnet → REFUSED, unsupported query type → REFUSED, AAAA → empty OK.
+- Cache default: 50% (34560k max_size), configurable per-edge.
+- Nginx image: nginx:1.27-alpine. Busybox: 1.37.0-glibc with pinned digest.
+- Request IDs: `{run_id}-{client}-{global_sequence:05d}`.
 
 ## Decisions still to make during implementation
 
-- Pin Python, Nginx, Docker image, and Python package versions after compatibility checks.
-- Choose and record three concrete random seeds, object formats, and a catalogue manifest schema.
-- Define unknown-subnet DNS behavior, unsupported query handling, and initial edge health state.
-- Calibrate cache byte limits and choose freshness/inactive values exceeding the longest main run.
-- Define the shared clock, request/run IDs, log schemas, and global completion counter for failure injection.
-- Locate the editable draw.io topology source if needed; it is mentioned in the PDF but is not present in this folder.
+- Pin Python version after Linux compatibility check.
+- Calibrate exact cache byte limits for 5%/20% and measure eviction overshoot.
+- Define the shared clock source and monotonic timing for cross-process events.
+- Build the experiment runner, delay profiles, and failure injection (Phase 5).
+- Locate the editable draw.io topology source if needed.
 
 ## Deferred features
 
@@ -83,3 +95,7 @@ Active latency-based routing, anycast/OSPF, a purge API, and additional eviction
 | 2026-11-08 | Establish documentation and folder scaffold before service implementation | Initial project setup request |
 | 2026-11-08 | Carry the supplied proposal forward as the initial design | Existing project-specific source documents |
 | 2026-11-08 | Use Phases 0-7 with explicit deliverables and acceptance checks | Requested phased project organization; replaces M0-M7 labels without changing scope |
+| 2026-11-20 | Implement Phases 1-4 code on Windows, defer Linux validation to teammate | Windows lacks namespaces/tc; code and tests are cross-platform |
+| 2026-11-20 | Use stdlib DNS implementation instead of dnslib | Eliminates the only external dependency; full DNS wire protocol implemented |
+| 2026-11-20 | Select seeds 42, 137, 2026 for reproducible experiments | Arbitrary but recorded; 2026 matches course year |
+| 2026-11-20 | Default edge cache to 50% (34560k); sizing guide in edge.conf | Overshoot calibration deferred to Linux testing |
