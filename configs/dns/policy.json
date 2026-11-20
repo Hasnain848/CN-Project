@@ -1,0 +1,26 @@
+{
+  "domain": "cdn.lab.test",
+  "ttl": 5,
+  "edges": {
+    "e1": {"address": "10.26.110.10", "port": 80, "initial_healthy": true},
+    "e2": {"address": "10.26.120.10", "port": 80, "initial_healthy": true},
+    "e3": {"address": "10.26.130.10", "port": 80, "initial_healthy": true}
+  },
+  "mappings": [
+    {
+      "subnet": "10.26.10.0/24",
+      "preferred": "e1",
+      "fallback_order": ["e1", "e2", "e3"]
+    },
+    {
+      "subnet": "10.26.20.0/24",
+      "preferred": "e2",
+      "fallback_order": ["e2", "e3", "e1"]
+    },
+    {
+      "subnet": "10.26.30.0/24",
+      "preferred": "e3",
+      "fallback_order": ["e3", "e1", "e2"]
+    }
+  ]
+}
