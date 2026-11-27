@@ -13,6 +13,7 @@ Status: planned; no runs or measurements exist. Numeric controls below come from
 - Query lab DNS directly; re-resolve and replace pooled connections when its TTL expires. Record DNS time separately.
 - Each edge independently has a 5%, 20%, or 50% catalogue-equivalent byte budget (50, 200, or 500 objects before overhead).
 - Calibrate Nginx `max_size` for cache-file overhead; record occupancy and overshoot because eviction is asynchronous.
+- Measured 2026-11-27: each cached object takes 68 KiB on disk, and a 5% cache settles at exactly 50 files. nginx's cache manager checks `max_size` at most every 10 s and then evicts in a batch, so between checks a cache holds more than its budget (up to 135 files at 5% under N1). The overshoot grows with request rate, so it is largest under N1. We keep nginx and report it: the runner samples every edge's file count every 2 s (`occupancy.jsonl`), and `summary.json` gives the mean and peak occupancy next to the nominal budget.
 - Main-run freshness/inactive timeouts exceed the longest run. Test expiry/revalidation separately.
 
 ## Delay conditions

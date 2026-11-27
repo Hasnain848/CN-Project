@@ -20,6 +20,8 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "configs" / "topology.json"
 RUNTIME = Path("/run/minicdn26")
 STATE = RUNTIME / "state.json"
+SHAPING = RUNTIME / "shaping.json"
+PROFILES = ROOT / "configs" / "delay_profiles.json"
 DOCKER = ["docker", "--host", "unix:///var/run/docker.sock"]
 
 
@@ -137,6 +139,93 @@ def topology_commands(config):
         commands.append(inside(other, "ip", "route", "add", lan["network"],
                                "via", ip_only(config["transit"][lan["router"]])))
     return commands
+
+
+def load_profiles():
+    return json.loads(PROFILES.read_text(encoding="utf-8"))
+
+
+def shaping_commands(profiles, name):
+    """Return argv arrays that add one delay profile on R2.
+
+    Each shaped link gets the same one-way delay in both directions:
+    egress through a prio band holding netem, ingress redirected to an IFB
+    device holding netem. Filters match the service address only, so on the
+    s40 LAN the origin is delayed and the DNS server (10.26.40.53) is not.
+    ARP and other non-IP traffic stays unshaped.
+    """
+    if name not in profiles["profiles"]:
+        raise LabError(f"Unknown delay profile {name!r}; choose from {sorted(profiles['profiles'])}.")
+    router = profiles["router"]
+    commands = []
+    for service, delay in profiles["profiles"][name].items():
+        link = profiles["links"][service]
+        dev, ifb, address = link["device"], "ifb" + link["device"], link["address"] + "/32"
+        netem = ["netem", "delay", f"{delay}ms", "limit", "100000"]
+        commands.extend([
+            # Egress (R2 -> service): band 1:1 is delayed, everything else uses 1:2.
+            inside(router, "tc", "qdisc", "add", "dev", dev, "root", "handle", "1:", "prio",
+                   "bands", "2", "priomap", *["1"] * 16),
+            inside(router, "tc", "qdisc", "add", "dev", dev, "parent", "1:1", "handle", "10:", *netem),
+            inside(router, "tc", "filter", "add", "dev", dev, "parent", "1:", "protocol", "ip", "prio", "1",
+                   "u32", "match", "ip", "dst", address, "flowid", "1:1"),
+            # Ingress (service -> R2): redirect to an IFB device that delays it.
+            inside(router, "ip", "link", "add", ifb, "type", "ifb"),
+            inside(router, "ip", "link", "set", ifb, "up"),
+            inside(router, "tc", "qdisc", "add", "dev", ifb, "root", "handle", "1:", *netem),
+            inside(router, "tc", "qdisc", "add", "dev", dev, "handle", "ffff:", "ingress"),
+            inside(router, "tc", "filter", "add", "dev", dev, "parent", "ffff:", "protocol", "ip", "prio", "1",
+                   "u32", "match", "ip", "src", address,
+                   "action", "mirred", "egress", "redirect", "dev", ifb),
+        ])
+    return commands
+
+
+def unshaping_commands(profiles):
+    """Return argv arrays that remove all lab shaping from R2 (errors are expected and ignored)."""
+    router = profiles["router"]
+    commands = []
+    for link in profiles["links"].values():
+        dev = link["device"]
+        commands.extend([
+            inside(router, "tc", "qdisc", "del", "dev", dev, "root"),
+            inside(router, "tc", "qdisc", "del", "dev", dev, "ingress"),
+            inside(router, "ip", "link", "del", "ifb" + dev),
+        ])
+    return commands
+
+
+def shaping_snapshot(profiles):
+    """Return the text of every qdisc, filter and counter on R2's shaped links."""
+    router = profiles["router"]
+    parts = []
+    for link in profiles["links"].values():
+        dev, ifb = link["device"], "ifb" + link["device"]
+        for command in (inside(router, "tc", "-s", "qdisc", "show", "dev", dev),
+                        inside(router, "tc", "filter", "show", "dev", dev, "parent", "1:"),
+                        inside(router, "tc", "filter", "show", "dev", dev, "parent", "ffff:"),
+                        inside(router, "tc", "-s", "qdisc", "show", "dev", ifb)):
+            result = run(command, check=False)
+            parts.append("$ " + shlex.join(command) + "\n" + result.stdout + result.stderr)
+    return "\n".join(parts)
+
+
+def shape(name):
+    """Replace R2's shaping with profile `name` ('none' removes it)."""
+    profiles = load_profiles()
+    with locked():
+        if not STATE.exists() or not read_state().get("ready"):
+            raise LabError("No ready topology. Run up first.")
+        for command in unshaping_commands(profiles):
+            run(command, check=False)
+        SHAPING.unlink(missing_ok=True)
+        if name != "none":
+            for command in shaping_commands(profiles, name):
+                run(command)
+            SHAPING.write_text(json.dumps({"profile": name, "delays_ms": profiles["profiles"][name],
+                                           "applied_utc": datetime.now(timezone.utc).isoformat()}) + "\n",
+                               encoding="utf-8")
+    print(f"R2 shaping set to {name}.")
 
 
 def require_linux_root():
@@ -286,6 +375,7 @@ def down():
             print("No saved topology; nothing changed.")
             return
         cleanup(read_state())
+        SHAPING.unlink(missing_ok=True)  # the IFB devices and qdiscs went with mcdn26-r2
     print("Lab topology removed. Containers are still running; Compose manages their lifecycle.")
 
 
@@ -437,7 +527,9 @@ def doctor(output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["plan", "doctor", "probe", "up", "down", "verify"])
+    parser.add_argument("command", choices=["plan", "doctor", "probe", "up", "down", "verify", "shape"])
+    parser.add_argument("profile", nargs="?",
+                        help="shape only: N1, N2, N3, none (remove), show (print), or plan (print commands)")
     parser.add_argument("--output", type=Path, help="doctor/probe JSON file or new verify evidence directory")
     args = parser.parse_args()
     config = load_config()
@@ -453,6 +545,20 @@ def main():
         up(config)
     elif args.command == "down":
         down()
+    elif args.command == "shape":
+        if args.profile is None:
+            raise LabError("shape needs a profile: N1, N2, N3, none, show or plan.")
+        profiles = load_profiles()
+        if args.profile == "plan":
+            for name in sorted(profiles["profiles"]):
+                print(f"# {name}")
+                for command in shaping_commands(profiles, name):
+                    print(shlex.join(command))
+        elif args.profile == "show":
+            print(SHAPING.read_text(encoding="utf-8") if SHAPING.exists() else "No lab shaping recorded.")
+            print(shaping_snapshot(profiles))
+        else:
+            shape(args.profile)
     else:
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
         verify(config, args.output or ROOT / "results" / ("phase1-" + stamp))

@@ -1,0 +1,15 @@
+{
+  "description": "One-way delay (ms) added in EACH direction on R2's link to each service. Added RTT through a link = 2 x its value.",
+  "router": "r2",
+  "links": {
+    "e1": {"device": "e110", "address": "10.26.110.10"},
+    "e2": {"device": "e120", "address": "10.26.120.10"},
+    "e3": {"device": "e130", "address": "10.26.130.10"},
+    "origin": {"device": "s40", "address": "10.26.40.10"}
+  },
+  "profiles": {
+    "N1": {"e1": 1, "e2": 3, "e3": 5, "origin": 10},
+    "N2": {"e1": 5, "e2": 10, "e3": 20, "origin": 50},
+    "N3": {"e1": 10, "e2": 20, "e3": 40, "origin": 100}
+  }
+}

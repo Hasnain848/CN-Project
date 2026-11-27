@@ -7,7 +7,7 @@ healthy edges, with cyclic fallback.  Returns SERVFAIL when no edge is healthy.
 Health state is maintained by a background monitor that probes each edge's
 ``/healthz`` endpoint every second.
 
-Requires the ``dnslib`` package (the only external dependency in the project).
+Standard library only.
 
 Usage:
     python -m src.dns_redirector.server --config configs/dns/policy.json
@@ -28,6 +28,35 @@ from pathlib import Path
 from typing import Optional
 
 logger = logging.getLogger("dns_redirector")
+
+
+class EventLog:
+    """Optional JSON-lines event sink shared by the server and health monitor.
+
+    Every event carries wall-clock `t` (comparable with workload records and
+    other processes) and `mono` (CLOCK_MONOTONIC, also system-wide on Linux).
+    Lines are flushed as they are written. Disabled when path is None.
+    """
+
+    def __init__(self, path=None):
+        self._file = open(path, "a", encoding="utf-8") if path else None
+        self._lock = threading.Lock()
+
+    def emit(self, event, **fields):
+        if self._file is None:
+            return
+        line = json.dumps({"t": time.time(), "mono": time.monotonic(), "event": event, **fields})
+        with self._lock:
+            self._file.write(line + "\n")
+            self._file.flush()
+
+    def close(self):
+        if self._file is not None:
+            self._file.close()
+            self._file = None
+
+
+NO_EVENTS = EventLog()
 
 # ---------------------------------------------------------------------------
 # DNS protocol helpers  (minimal, no dnslib dependency for core logic)
@@ -177,8 +206,9 @@ class EdgeState:
 class HealthMonitor:
     """Periodically probes edge /healthz endpoints."""
 
-    def __init__(self, edges, interval=1.0, timeout=0.5):
+    def __init__(self, edges, interval=1.0, timeout=0.5, events=NO_EVENTS):
         self.edges = edges  # dict name -> EdgeState
+        self.events = events
         self.interval = interval
         self.timeout = timeout
         self._stop = threading.Event()
@@ -202,15 +232,23 @@ class HealthMonitor:
     def _probe(self, edge):
         now = time.monotonic()
         url = f"http://{edge.address}:{edge.port}/healthz"
+        error = ""
         try:
             req = urllib.request.Request(url, method="GET")
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                 if resp.status == 200:
                     result = edge.record_success(now)
                 else:
+                    error = f"HTTP {resp.status}"
                     result = edge.record_failure(now)
-        except Exception:
+        except Exception as e:
+            error = type(e).__name__
             result = edge.record_failure(now)
+        self.events.emit("probe", edge=edge.name, ok=not error, error=error,
+                         duration_ms=round((time.monotonic() - now) * 1000, 3),
+                         healthy=edge.healthy)
+        if result in ("excluded", "restored"):
+            self.events.emit("health", edge=edge.name, state=result)
         logger.debug("Probe %s: %s (healthy=%s, fail=%d, ok=%d)",
                      edge.name, result, edge.healthy,
                      edge.consecutive_failures, edge.consecutive_successes)
@@ -308,13 +346,14 @@ class Policy:
 class DNSServer:
     """Handles DNS queries on UDP and TCP, delegating to Policy."""
 
-    def __init__(self, policy, bind_addr="0.0.0.0", port=53):
+    def __init__(self, policy, bind_addr="0.0.0.0", port=53, events=NO_EVENTS):
         self.policy = policy
+        self.events = events
         self.bind_addr = bind_addr
         self.port = port
         self._stop = threading.Event()
 
-    def handle_query(self, data, client_addr):
+    def handle_query(self, data, client_addr, proto="udp"):
         """Process a raw DNS query and return response bytes."""
         parsed = parse_query(data)
         if parsed is None:
@@ -332,6 +371,9 @@ class DNSServer:
 
         logger.info("Query from %s for %s type=%d → rcode=%d answers=%s %s",
                      client_ip, qname, qtype, rcode, answers, info)
+        self.events.emit("query", client=client_ip, proto=proto, qname=qname, qtype=qtype,
+                         rcode=rcode, answers=answers, selected=info.get("selected"),
+                         healthy=sorted(n for n, e in self.policy.edges.items() if e.healthy))
 
         return build_response(txn_id, flags, qname, rcode,
                               answers=answers, ttl=self.policy.ttl)
@@ -389,7 +431,7 @@ class DNSServer:
                 if not chunk:
                     return
                 data += chunk
-            response = self.handle_query(data, addr)
+            response = self.handle_query(data, addr, proto="tcp")
             if response:
                 conn.sendall(struct.pack("!H", len(response)) + response)
         except Exception:
@@ -454,6 +496,8 @@ def main():
                         help="DNS policy JSON file")
     parser.add_argument("--bind", default="0.0.0.0", help="Bind address")
     parser.add_argument("--port", type=int, default=53, help="DNS port")
+    parser.add_argument("--events", type=Path,
+                        help="Append JSON-lines query/probe/health events here")
     parser.add_argument("--log-level", default="INFO",
                         choices=["DEBUG", "INFO", "WARNING", "ERROR"])
     args = parser.parse_args()
@@ -465,8 +509,11 @@ def main():
     )
 
     policy, edges = load_policy(args.config)
-    monitor = HealthMonitor(edges)
-    server = DNSServer(policy, bind_addr=args.bind, port=args.port)
+    events = EventLog(args.events)
+    events.emit("start", domain=policy.domain, ttl=policy.ttl,
+                healthy=sorted(n for n, e in edges.items() if e.healthy))
+    monitor = HealthMonitor(edges, events=events)
+    server = DNSServer(policy, bind_addr=args.bind, port=args.port, events=events)
 
     logger.info("Starting DNS redirector for %s", policy.domain)
     monitor.start()

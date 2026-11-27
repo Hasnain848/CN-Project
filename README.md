@@ -40,9 +40,9 @@ Clients query `cdn.lab.test` directly at the lab DNS server, then request conten
 
 ## Environment and setup status
 
-The proposal targets **Ubuntu 24.04, native or in a local VM**, with Docker Engine/Compose, Linux network namespaces, `iproute2`, `tc`/IFB, Nginx, Python, and packet-analysis tools. Windows can be used to edit this repository; the routed lab is intended to run inside Linux.
+The lab runs natively on the team's Fedora 44 laptop with Docker CE 29.10 and Compose v5.8, plus Linux network namespaces, `iproute2`, `tc`/IFB, Nginx, Python 3 and packet-analysis tools. Windows can be used to edit this repository and run the unit tests; the routed lab needs Linux.
 
-There is no working start command yet. See the [development guide](docs/DEVELOPMENT.md) for prerequisite checks and the setup sequence to implement. Exact dependency versions and runnable commands will be added after validation.
+**To set up, start, check and stop the lab, follow [RUNNING.md](RUNNING.md).** Phases 0-4 are validated on the lab laptop; see [IMPLEMENTATION.md](IMPLEMENTATION.md) for evidence and remaining work.
 
 ## Repository layout
 

@@ -5,6 +5,7 @@
 #
 # All containers start with network_mode:none; setup scripts
 # attach veth interfaces and configure addresses later.
+# Bind mounts use ",z" so they are readable under SELinux (Fedora).
 # ──────────────────────────────────────────────────────────────
 name: minicdn26
 
@@ -27,11 +28,16 @@ x-nginx: &nginx
   restart: "no"
   read_only: true
   cap_drop: ["ALL"]
+  # The nginx master runs as root: it chowns its cache/temp dirs, then
+  # drops its workers to the nginx user. Add back only those capabilities.
+  cap_add: ["CHOWN", "SETUID", "SETGID", "NET_BIND_SERVICE"]
   security_opt: ["no-new-privileges:true"]
-  # Nginx needs writable /tmp and /run even with read_only:true
+  # Nginx needs writable /tmp, /run and /var/cache/nginx (client/proxy
+  # temp dirs) even with read_only:true. Edge caches mount over a subdir.
   tmpfs:
     - /tmp
     - /run
+    - /var/cache/nginx
 
 services:
   # ── Origin  ─────────────────────────────────────────────────
@@ -41,13 +47,14 @@ services:
       edu.minicdn26.phase: "2"
       edu.minicdn26.role: "origin"
     volumes:
-      - ./configs/nginx/origin.conf:/etc/nginx/nginx.conf:ro
-      - ./data:/usr/share/nginx/html:ro
+      - ./configs/nginx/origin.conf:/etc/nginx/nginx.conf:ro,z
+      - ./data:/usr/share/nginx/html:ro,z
       - origin-logs:/var/log/nginx
 
   # ── Edge caches ─────────────────────────────────────────────
   # All three share the same edge.conf; $hostname differentiates
-  # them via the X-Edge-ID response header.
+  # them via the X-Edge-ID response header. EDGE_CACHE (5, 20 or 50,
+  # default 50) picks the cache budget file from configs/nginx/cache/.
   e1:
     <<: *nginx
     hostname: e1
@@ -55,7 +62,8 @@ services:
       edu.minicdn26.phase: "2"
       edu.minicdn26.role: "edge"
     volumes:
-      - ./configs/nginx/edge.conf:/etc/nginx/nginx.conf:ro
+      - ./configs/nginx/edge.conf:/etc/nginx/nginx.conf:ro,z
+      - ./configs/nginx/cache/${EDGE_CACHE:-50}.conf:/etc/nginx/cache-size.conf:ro,z
       - e1-cache:/var/cache/nginx/edge
       - e1-logs:/var/log/nginx
 
@@ -66,7 +74,8 @@ services:
       edu.minicdn26.phase: "2"
       edu.minicdn26.role: "edge"
     volumes:
-      - ./configs/nginx/edge.conf:/etc/nginx/nginx.conf:ro
+      - ./configs/nginx/edge.conf:/etc/nginx/nginx.conf:ro,z
+      - ./configs/nginx/cache/${EDGE_CACHE:-50}.conf:/etc/nginx/cache-size.conf:ro,z
       - e2-cache:/var/cache/nginx/edge
       - e2-logs:/var/log/nginx
 
@@ -77,7 +86,8 @@ services:
       edu.minicdn26.phase: "2"
       edu.minicdn26.role: "edge"
     volumes:
-      - ./configs/nginx/edge.conf:/etc/nginx/nginx.conf:ro
+      - ./configs/nginx/edge.conf:/etc/nginx/nginx.conf:ro,z
+      - ./configs/nginx/cache/${EDGE_CACHE:-50}.conf:/etc/nginx/cache-size.conf:ro,z
       - e3-cache:/var/cache/nginx/edge
       - e3-logs:/var/log/nginx
 
