@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini-CDN notes for Muhammad Ibrahim (24K-0649)</title>
+<style>
+:root {
+  --bg: #fbfaf7; --panel: #ffffff; --ink: #1f2328; --soft: #57606a; --line: #d8dee4;
+  --accent: #0b6bcb; --accent-bg: #e8f1fb;
+  --green: #1a7f37; --green-bg: #e9f6ec;
+  --amber: #9a6700; --amber-bg: #fff6dd;
+  --red: #b42318; --red-bg: #fdecea;
+  --purple: #6e40c9; --purple-bg: #f1ebfc;
+  --code-bg: #f3f2ee;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15171a; --panel: #1d2024; --ink: #e6e6e3; --soft: #a3a9b0; --line: #33383e;
+    --accent: #6cb6ff; --accent-bg: #17283b;
+    --green: #57c26b; --green-bg: #15291b;
+    --amber: #e3b341; --amber-bg: #2d2412;
+    --red: #ff7b72; --red-bg: #33191a;
+    --purple: #b392f0; --purple-bg: #241c35;
+    --code-bg: #24282d;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 17px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+}
+.wrap { max-width: 900px; margin: 0 auto; padding: 32px 22px 80px; }
+header.top { border-bottom: 2px solid var(--line); padding-bottom: 18px; margin-bottom: 26px; }
+header.top h1 { font-size: 2rem; line-height: 1.25; margin: 0 0 6px; }
+header.top p { margin: 4px 0; color: var(--soft); }
+.badge { display: inline-block; font-size: .8rem; font-weight: 600; padding: 2px 10px; border-radius: 99px;
+  background: var(--accent-bg); color: var(--accent); margin-right: 6px; }
+h2 { font-size: 1.55rem; margin: 56px 0 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+h2 .num { color: var(--accent); margin-right: 8px; }
+h3 { font-size: 1.2rem; margin: 30px 0 6px; }
+h4 { font-size: 1.02rem; margin: 20px 0 4px; }
+p { margin: 10px 0; }
+a { color: var(--accent); }
+ul, ol { padding-left: 24px; }
+li { margin: 4px 0; }
+code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: .88em;
+  background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px;
+  overflow-x: auto; font-size: .85rem; line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: inherit; }
+pre .c { color: var(--soft); }
+table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: .93rem; }
+th, td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: var(--code-bg); }
+.tablewrap { overflow-x: auto; }
+.box { border-radius: 10px; padding: 12px 16px; margin: 16px 0; border-left: 5px solid; }
+.box > :first-child { margin-top: 0; }
+.box > :last-child { margin-bottom: 0; }
+.box .label { font-weight: 700; display: block; margin-bottom: 2px; }
+.term { background: var(--accent-bg); border-color: var(--accent); }
+.ours { background: var(--green-bg); border-color: var(--green); }
+.tip { background: var(--amber-bg); border-color: var(--amber); }
+.warn { background: var(--red-bg); border-color: var(--red); }
+.analogy { background: var(--purple-bg); border-color: var(--purple); }
+dl.terms { margin: 10px 0; }
+dl.terms dt { font-weight: 700; margin-top: 10px; }
+dl.terms dd { margin: 2px 0 0 18px; }
+nav.toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 20px; }
+nav.toc h2 { border: 0; margin: 0 0 6px; padding: 0; font-size: 1.1rem; }
+nav.toc ol { margin: 0; columns: 2; column-gap: 28px; }
+nav.toc li { break-inside: avoid; }
+@media (max-width: 640px) { nav.toc ol { columns: 1; } body { font-size: 16px; } }
+figure { margin: 18px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+figure svg { width: 100%; height: auto; display: block; }
+figcaption { color: var(--soft); font-size: .9rem; margin-top: 6px; }
+svg text { fill: var(--ink); font-family: system-ui, sans-serif; }
+svg .soft { fill: var(--soft); }
+svg .node { fill: var(--panel); stroke: var(--ink); stroke-width: 1.5; }
+svg .client { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.5; }
+svg .router { fill: var(--amber-bg); stroke: var(--amber); stroke-width: 1.5; }
+svg .edge { fill: var(--green-bg); stroke: var(--green); stroke-width: 1.5; }
+svg .origin { fill: var(--purple-bg); stroke: var(--purple); stroke-width: 1.5; }
+svg .bad { fill: var(--red-bg); stroke: var(--red); stroke-width: 1.5; }
+svg .wire { stroke: var(--soft); stroke-width: 2; fill: none; }
+svg .arrow { stroke: var(--ink); stroke-width: 1.6; fill: none; marker-end: url(#ah); }
+svg .arrowg { stroke: var(--green); stroke-width: 1.6; fill: none; marker-end: url(#ahg); }
+svg .arrowr { stroke: var(--red); stroke-width: 1.6; fill: none; marker-end: url(#ahr); }
+svg .dash { stroke-dasharray: 5 4; }
+details { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; margin: 8px 0; }
+details summary { cursor: pointer; font-weight: 600; }
+details[open] summary { margin-bottom: 6px; }
+.steps { counter-reset: s; list-style: none; padding-left: 0; }
+.steps > li { counter-increment: s; position: relative; padding-left: 40px; margin: 12px 0; }
+.steps > li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 27px; height: 27px;
+  border-radius: 50%; background: var(--accent); color: var(--bg); font-weight: 700; font-size: .85rem;
+  display: flex; align-items: center; justify-content: center; }
+.part { margin-top: 70px; padding: 18px 20px; border-radius: 12px; background: var(--accent-bg); border: 1px solid var(--accent); }
+.part h2 { border: 0; margin: 0; padding: 0; }
+.part p { margin: 6px 0 0; }
+.small { font-size: .9rem; color: var(--soft); }
+footer { margin-top: 60px; color: var(--soft); font-size: .88rem; border-top: 1px solid var(--line); padding-top: 14px; }
+@media print { nav.toc { display: none; } h2 { break-after: avoid; } figure, table, .box { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <span class="badge">CS-3001 Computer Networks</span><span class="badge">Project 26 · Mini-CDN</span>
+  <h1>Mini-CDN: study notes for Muhammad Ibrahim (24K-0649)</h1>
+  <p>Your role: <b>topology, routing, impairments and packet captures</b></p>
+  <p>Part 1 explains the theory from zero and is the same for all three of us. Part 2 is only about your part of the project: the network.</p>
+</header>
+<nav class="toc"><h2>Contents</h2><ol><li><a href="#t1">The problem a CDN solves</a></li><li><a href="#t2">Computer network basics</a></li><li><a href="#t3">A fake network inside Linux</a></li><li><a href="#t4">Our network map</a></li><li><a href="#t5">HTTP</a></li><li><a href="#t6">Caching</a></li><li><a href="#t7">DNS</a></li><li><a href="#t8">Health checks and failover</a></li><li><a href="#t9">The workload (Zipf)</a></li><li><a href="#t10">Experiments and measurements</a></li><li><a href="#t11">The life of one request</a></li><li><a href="#t12">What we found</a></li><li><a href="#t13">Files, owners and word list</a></li><li><a href="#m1">Your job</a></li><li><a href="#m2">The addressing plan</a></li><li><a href="#m3">How lab.py up builds it</a></li><li><a href="#m4">Safety features</a></li><li><a href="#m5">doctor, probe, verify</a></li><li><a href="#m6">Adding delay with tc</a></li><li><a href="#m7">Unplugging E1</a></li><li><a href="#m8">Packet captures</a></li><li><a href="#m9">Phase 7 to-do</a></li><li><a href="#m10">Cheat sheet and errors</a></li><li><a href="#m11">Viva questions</a></li></ol></nav>
+<div class="box tip"><span class="label">How to read these notes</span>
+Read Part 1 in order: every word is explained before it is used. Blue boxes define a word, green boxes say how our project does it, purple boxes give an everyday example, amber boxes are tips and red boxes are warnings. The commands in grey boxes are real and can be copied. Commands that start with <code>sudo</code> need the lab laptop.</div>
+<div class="part" id="part1">
+  <h2>Part 1 · The theory</h2>
+  <p>All three of us get this part. It starts from zero and explains every term the project uses. Section 11 then joins the terms up, by following one request from start to finish.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="t1"><span class="num">1</span>The problem a CDN solves</h2>
+
+<p>Imagine a website whose computer sits in America. A student in Karachi opens the site. Every picture and file has to travel from America to Karachi and back. That trip takes time, maybe 200 milliseconds (ms) or more. If a million people open the site at once, that one computer in America must answer all of them, and it can slow down or crash.</p>
+
+<p>A <b>CDN</b> fixes both problems. CDN means <b>Content Delivery Network</b>. A CDN puts extra computers, called <b>edge servers</b>, in many cities. Each edge server keeps copies of popular files. The student in Karachi gets the file from an edge server in Karachi, which is close and fast. The main computer in America, called the <b>origin</b>, now only has to answer when an edge does not have a file yet.</p>
+
+<div class="box analogy"><span class="label">Everyday example</span>
+A company makes biscuits in one big factory (the <b>origin</b>). It also has small shops in every city (the <b>edges</b>). A shop keeps the popular biscuits on its shelves (its <b>cache</b>). If you ask a shop for a biscuit it has, you get it at once (a <b>HIT</b>). If it doesn't have it, the shop orders it from the factory, gives it to you and keeps one on the shelf for the next customer (a <b>MISS</b>). Shelves are small, so the shop throws out the biscuits nobody buys (<b>eviction</b>). A help desk (<b>DNS</b>) tells each customer which shop to go to. If a shop burns down, the help desk sends its customers to another shop (<b>failover</b>).</div>
+
+<p>A CDN gives three benefits. Our project measures all three:</p>
+<ol>
+  <li><b>Lower delay (latency):</b> users get files from a nearby edge.</li>
+  <li><b>Less work for the origin (offload):</b> the edges answer most requests.</li>
+  <li><b>Availability:</b> if one edge dies, users are moved to another one.</li>
+</ol>
+
+<div class="box ours"><span class="label">In our project</span>
+We build a small CDN on one laptop: <b>3 client groups</b> (C1, C2, C3), <b>3 edge caches</b> (E1, E2, E3), <b>1 origin</b>, <b>1 DNS server</b> and <b>2 routers</b> (R1, R2). Nothing goes to the real internet. We make the network slow on purpose to copy real distances, send 10,000 requests and measure what happens. The course calls this "Project 26: Mini-CDN".</div>
+
+<!-- ============================================================ -->
+<h2 id="t2"><span class="num">2</span>Computer network basics</h2>
+
+<h3>Packets</h3>
+<p>Computers don't send a file in one piece. They cut it into small pieces called <b>packets</b>, usually up to about 1,500 bytes each. Each packet carries a label with where it comes from and where it is going, like an envelope. Our files are 64 KiB (65,536 bytes), so on a real network one file travels as about 45 packets.</p>
+
+<h3>IP address</h3>
+<div class="box term"><span class="label">IP address</span>
+A number that names one network connection of a computer, like a house address. IPv4 addresses are written as four numbers from 0 to 255 with dots, for example <code>10.26.10.10</code>.</div>
+<p>Addresses that start with <code>10.</code> are <b>private</b>: they are for labs and home networks and never appear on the internet. We use <code>10.26.x.x</code> (26 for Project 26).</p>
+
+<h3>Subnet and the "/24"</h3>
+<div class="box term"><span class="label">Subnet (network)</span>
+A group of addresses that sit on the same local network and can talk to each other directly, without a router. The number after the slash tells you how many of the 32 bits of the address are the network part.</div>
+<ul>
+  <li><code>10.26.10.10/24</code> means the first 24 bits (the first three numbers, <code>10.26.10</code>) are the network. The last number names the computer. So this subnet holds <code>10.26.10.0</code> to <code>10.26.10.255</code>: 256 addresses.</li>
+  <li>The first address (<code>.0</code>) names the network itself and the last (<code>.255</code>) is the <b>broadcast</b> address ("everyone on this network"). Neither can be given to a computer. That leaves 254 usable addresses.</li>
+  <li><code>/30</code> means 30 network bits and only 2 bits for computers: 4 addresses, 2 usable. That is exactly enough for a cable between two routers. Our router-to-router link is <code>10.26.254.0/30</code>: R1 is <code>.1</code> and R2 is <code>.2</code>.</li>
+</ul>
+
+<h3>Interface</h3>
+<div class="box term"><span class="label">Interface</span>
+One network "socket" of a computer, where a cable plugs in. A laptop may have Wi-Fi and Ethernet: two interfaces, each with its own IP address. In Linux they have names like <code>eth0</code>. A router has many interfaces, one for each network it joins.</div>
+
+<h3>Switch (bridge) and router</h3>
+<dl class="terms">
+  <dt>Switch, called a <i>bridge</i> in Linux</dt>
+  <dd>Connects computers of the <b>same</b> subnet. It looks at hardware addresses (MAC addresses) and passes the packet to the right port. It does not look at IP addresses.</dd>
+  <dt>Router</dt>
+  <dd>Connects <b>different</b> subnets. It reads the destination IP address on each packet and decides which interface to send it out of. This is called <b>forwarding</b>. A normal computer throws away packets that aren't addressed to it; a router passes them on. In Linux, a setting called <code>ip_forward</code> turns a computer into a router.</dd>
+  <dt>Routing table</dt>
+  <dd>The router's list of rules: "to reach network X, send the packet to neighbour Y through interface Z". Routes we type in by hand are called <b>static routes</b>.</dd>
+  <dt>Default gateway</dt>
+  <dd>The router a computer sends a packet to when the destination is not on its own subnet. "If you don't know where it goes, give it to the gateway." C1's gateway is <code>10.26.10.1</code>, which is R1.</dd>
+  <dt>Hop</dt>
+  <dd>One router on the way. <code>traceroute</code> is a tool that lists the hops a packet crosses.</dd>
+</dl>
+
+<h3>Layers: who does what</h3>
+<p>Networking is split into layers. Each layer does one job and relies on the layer below it. We use the simple four-layer <b>TCP/IP model</b>:</p>
+<div class="tablewrap"><table>
+<tr><th>Layer</th><th>Its job</th><th>What it uses</th><th>In our project</th></tr>
+<tr><td>4. Application</td><td>What the program wants, e.g. "give me this file"</td><td>HTTP, DNS</td><td>nginx, our DNS server, our client</td></tr>
+<tr><td>3. Transport</td><td>Moves data between two <b>programs</b> (not just computers)</td><td>TCP, UDP, port numbers</td><td>HTTP on TCP port 80, DNS on UDP/TCP port 53</td></tr>
+<tr><td>2. Internet (network)</td><td>Moves packets across routers to the right <b>computer</b></td><td>IP addresses, routers</td><td>R1, R2, our 8 subnets</td></tr>
+<tr><td>1. Link</td><td>Moves bits over one cable or one local network</td><td>Ethernet, MAC addresses, switches</td><td>veth pairs and bridges</td></tr>
+</table></div>
+<p class="small">Many books use the 7-layer <b>OSI model</b> instead. There, Application is layer 7, Transport is layer 4, Internet ("Network") is layer 3 and Link is layers 1–2. So people often say "a layer-3 device" for a router and "a layer-2 device" for a switch.</p>
+
+<h3>Ports, TCP and UDP</h3>
+<dl class="terms">
+  <dt>Port</dt>
+  <dd>A number (0 to 65535) that names a program on a computer. The IP address picks the building; the port picks the flat. Web servers listen on port <b>80</b> (HTTP). DNS servers listen on port <b>53</b>.</dd>
+  <dt>TCP (Transmission Control Protocol)</dt>
+  <dd>A reliable connection. Before sending data, the two sides do a <b>three-way handshake</b>: <code>SYN</code> ("can we talk?"), <code>SYN-ACK</code> ("yes, can we?"), <code>ACK</code> ("yes"). After that, TCP numbers every byte, resends lost packets and delivers everything in order. HTTP uses TCP.</dd>
+  <dt>UDP (User Datagram Protocol)</dt>
+  <dd>No connection and no resending. Just send one packet and hope. Fast and simple. Most DNS questions use UDP because a question and its answer each fit in one packet.</dd>
+  <dt>Keep-alive (connection reuse)</dt>
+  <dd>The handshake costs one round trip. So instead of opening a new TCP connection for every file, a client keeps one connection open and sends many requests over it. Our clients do this.</dd>
+</dl>
+
+<h3>Latency, RTT and percentiles</h3>
+<dl class="terms">
+  <dt>Latency (delay)</dt>
+  <dd>How long something takes. We measure in milliseconds: 1 ms = 1/1000 of a second.</dd>
+  <dt>One-way delay</dt>
+  <dd>Time for a packet to go from A to B.</dd>
+  <dt>RTT (round-trip time)</dt>
+  <dd>Time to go from A to B <b>and back</b>. If each direction takes 5 ms, the RTT is 10 ms. <code>ping</code> measures RTT.</dd>
+  <dt>Response time</dt>
+  <dd>For us: from the moment the client starts an HTTP request until it has received the whole file.</dd>
+  <dt>p50 and p95 (percentiles)</dt>
+  <dd>Sort all response times from fastest to slowest. <b>p50</b> (the <b>median</b>) is the one in the middle: half the requests were faster. <b>p95</b> is the one at 95%: only 5% of requests were slower. p50 tells you the "normal" experience; p95 tells you how bad the slow cases are.</dd>
+</dl>
+
+<!-- ============================================================ -->
+<h2 id="t3"><span class="num">3</span>Building a fake network inside one Linux computer</h2>
+
+<p>We don't have 11 real computers and 2 real routers. Linux lets us fake all of them on one laptop. These are the tools:</p>
+
+<dl class="terms">
+  <dt>Network namespace</dt>
+  <dd>A separate copy of the Linux network: its own interfaces, IP addresses, routing table and firewall. A program inside a namespace thinks it is alone on its own computer. We make one namespace for every node (C1, R1, E1, …). Their names start with <code>mcdn26-</code>, e.g. <code>mcdn26-c1</code>.</dd>
+  <dt>veth pair (virtual Ethernet)</dt>
+  <dd>A virtual cable with a plug at each end. Whatever goes in one end comes out of the other. You can put the two ends in different namespaces, which connects them.</dd>
+  <dt>Linux bridge</dt>
+  <dd>A virtual switch. You plug veth ends into it.</dd>
+  <dt>Container (Docker)</dt>
+  <dd>A program packed with everything it needs (its own files and libraries), running isolated from the rest of the computer. It is lighter than a virtual machine. Every container gets its own network namespace. <b>Docker Compose</b> starts many containers from one file, <code>compose.yaml</code>.</dd>
+  <dt><code>network_mode: none</code></dt>
+  <dd>Normally Docker connects containers through its own hidden network. That would let traffic skip our routers. So we tell Docker: "give the container no network at all", and our script plugs in our own virtual cables afterwards.</dd>
+  <dt><code>ip netns exec mcdn26-c1 &lt;command&gt;</code></dt>
+  <dd>Runs a command <b>as if it were on C1</b>. For example <code>sudo ip netns exec mcdn26-c1 ping 10.26.40.10</code> pings the origin from C1.</dd>
+</dl>
+
+<div class="box analogy"><span class="label">Everyday example</span>
+A namespace is a room with no windows. A veth pair is a cable through the wall between two rooms. A bridge is a power strip in the corridor where many cables plug in. A router room has cables to several corridors and passes notes between them.</div>
+
+<!-- ============================================================ -->
+<h2 id="t4"><span class="num">4</span>Our network map (topology)</h2>
+
+<p>The word <b>topology</b> means "the map of what is connected to what". Here is ours:</p>
+
+<figure>
+<svg viewBox="0 0 900 430" role="img" aria-label="Network map: C1, C2 and C3 connect to router R1. R1 connects to router R2 over a transit link. R2 connects to E1, E2, E3, and to a service network holding the origin and DNS.">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+  </defs>
+  <!-- wires -->
+  <line class="wire" x1="190" y1="75" x2="320" y2="200"/>
+  <line class="wire" x1="190" y1="215" x2="320" y2="215"/>
+  <line class="wire" x1="190" y1="355" x2="320" y2="230"/>
+  <line class="wire" x1="400" y1="215" x2="520" y2="215"/>
+  <line class="wire" x1="600" y1="200" x2="700" y2="55"/>
+  <line class="wire" x1="600" y1="207" x2="700" y2="145"/>
+  <line class="wire" x1="600" y1="222" x2="700" y2="235"/>
+  <line class="wire" x1="600" y1="230" x2="650" y2="345"/>
+  <line class="wire" x1="650" y1="345" x2="700" y2="325"/>
+  <line class="wire" x1="650" y1="345" x2="700" y2="395"/>
+  <!-- clients -->
+  <rect class="client" x="20" y="45" width="170" height="60" rx="8"/>
+  <text x="105" y="70" text-anchor="middle" font-weight="700">C1 (clients)</text>
+  <text x="105" y="92" text-anchor="middle" font-size="13">10.26.10.10/24</text>
+  <rect class="client" x="20" y="185" width="170" height="60" rx="8"/>
+  <text x="105" y="210" text-anchor="middle" font-weight="700">C2 (clients)</text>
+  <text x="105" y="232" text-anchor="middle" font-size="13">10.26.20.10/24</text>
+  <rect class="client" x="20" y="325" width="170" height="60" rx="8"/>
+  <text x="105" y="350" text-anchor="middle" font-weight="700">C3 (clients)</text>
+  <text x="105" y="372" text-anchor="middle" font-size="13">10.26.30.10/24</text>
+  <!-- routers -->
+  <circle class="router" cx="360" cy="215" r="40"/>
+  <text x="360" y="211" text-anchor="middle" font-weight="700">R1</text>
+  <text x="360" y="230" text-anchor="middle" font-size="12">client router</text>
+  <circle class="router" cx="560" cy="215" r="40"/>
+  <text x="560" y="211" text-anchor="middle" font-weight="700">R2</text>
+  <text x="560" y="230" text-anchor="middle" font-size="12">server router</text>
+  <text x="460" y="200" text-anchor="middle" font-size="12">transit link</text>
+  <text x="460" y="240" text-anchor="middle" font-size="12">10.26.254.0/30</text>
+  <text x="240" y="125" font-size="12" class="soft">.10.1</text>
+  <text x="225" y="208" font-size="12" class="soft">.20.1</text>
+  <text x="240" y="315" font-size="12" class="soft">.30.1</text>
+  <!-- edges -->
+  <rect class="edge" x="700" y="25" width="180" height="60" rx="8"/>
+  <text x="790" y="50" text-anchor="middle" font-weight="700">E1 (edge cache)</text>
+  <text x="790" y="72" text-anchor="middle" font-size="13">10.26.110.10/24</text>
+  <rect class="edge" x="700" y="115" width="180" height="60" rx="8"/>
+  <text x="790" y="140" text-anchor="middle" font-weight="700">E2 (edge cache)</text>
+  <text x="790" y="162" text-anchor="middle" font-size="13">10.26.120.10/24</text>
+  <rect class="edge" x="700" y="205" width="180" height="60" rx="8"/>
+  <text x="790" y="230" text-anchor="middle" font-weight="700">E3 (edge cache)</text>
+  <text x="790" y="252" text-anchor="middle" font-size="13">10.26.130.10/24</text>
+  <!-- service lan -->
+  <rect x="640" y="335" width="20" height="20" rx="3" class="node"/>
+  <text x="600" y="380" font-size="12" class="soft">service LAN</text>
+  <text x="600" y="396" font-size="12" class="soft">10.26.40.0/24</text>
+  <rect class="origin" x="700" y="295" width="180" height="60" rx="8"/>
+  <text x="790" y="320" text-anchor="middle" font-weight="700">Origin</text>
+  <text x="790" y="342" text-anchor="middle" font-size="13">10.26.40.10/24</text>
+  <rect class="origin" x="700" y="365" width="180" height="60" rx="8"/>
+  <text x="790" y="390" text-anchor="middle" font-weight="700">DNS server</text>
+  <text x="790" y="412" text-anchor="middle" font-size="13">10.26.40.53/24</text>
+</svg>
+<figcaption>Our network. Blue = clients, amber = routers, green = edge caches, purple = origin and DNS. The origin and the DNS server share one subnet (the "service LAN").</figcaption>
+</figure>
+
+<ul>
+  <li>There are <b>8 subnets</b>: one per client group (3), one per edge (3), one shared by the origin and DNS (1), and the small transit link between the routers (1).</li>
+  <li><b>R1</b> is on the client side. <b>R2</b> is on the server side.</li>
+  <li>Every packet from a client to any server crosses <b>both routers</b>. This is a course requirement (at least two routers and three subnets), and we check it with tests.</li>
+  <li>When an edge fetches a file from the origin, that traffic only crosses <b>R2</b>.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="t5"><span class="num">5</span>HTTP: how files are asked for</h2>
+
+<div class="box term"><span class="label">HTTP (HyperText Transfer Protocol)</span>
+The language web browsers and web servers speak. The client sends a <b>request</b>, the server sends back a <b>response</b>. It is plain text on top of TCP. We use version HTTP/1.1.</div>
+
+<p>A request from our client looks like this:</p>
+<pre><code>GET /objects/obj-0007 HTTP/1.1          <span class="c">← method, path, version</span>
+Host: cdn.lab.test                      <span class="c">← which website</span>
+X-Request-ID: cdn-z0.8-s42-c20-N1-c1-00042   <span class="c">← our own label for this request</span>
+Connection: keep-alive</code></pre>
+
+<p>And the response from an edge:</p>
+<pre><code>HTTP/1.1 200 OK                         <span class="c">← status code: success</span>
+Content-Length: 65536                   <span class="c">← the body is 64 KiB</span>
+ETag: "6740a1b2-10000"                  <span class="c">← a fingerprint of this file version</span>
+Cache-Control: public, max-age=86400    <span class="c">← "you may cache this for 1 day"</span>
+X-Cache-Status: HIT                     <span class="c">← did the edge have it? (we added this header)</span>
+X-Edge-ID: e1                           <span class="c">← which edge answered (we added this too)</span>
+
+...65,536 bytes of the file...</code></pre>
+
+<dl class="terms">
+  <dt>Method</dt><dd>What you want to do. <code>GET</code> = "give me this". We only use GET.</dd>
+  <dt>Header</dt><dd>A line of extra information, <code>Name: value</code>. Headers starting with <code>X-</code> are custom ones.</dd>
+  <dt>Body</dt><dd>The actual content (our file).</dd>
+  <dt>Status codes</dt><dd><code>200 OK</code> = here it is. <code>304 Not Modified</code> = "the copy you have is still correct, I won't send it again". <code>404</code> = not found. <code>5xx</code> = server error.</dd>
+  <dt>Web server</dt><dd>A program that answers HTTP requests. We use <b>nginx</b> (said "engine-x"), a very common, fast web server.</dd>
+</dl>
+
+<!-- ============================================================ -->
+<h2 id="t6"><span class="num">6</span>Caching</h2>
+
+<div class="box term"><span class="label">Cache</span>
+A small, fast store that keeps copies of things you asked for recently, so the next time you don't have to fetch them from far away. Your browser has one. Each of our edges has one.</div>
+
+<dl class="terms">
+  <dt>Origin server</dt><dd>The server that owns the real files. Ours holds 1,000 files.</dd>
+  <dt>Reverse proxy</dt><dd>A server that sits in front of another server. The client talks to the proxy; the proxy talks to the real server for it. Our edges are reverse proxies in front of the origin, with a cache inside.</dd>
+  <dt>HIT</dt><dd>The edge has the file in its cache and answers at once. The origin is not contacted.</dd>
+  <dt>MISS</dt><dd>The edge does not have it. It fetches it from the origin, sends it to the client and stores a copy.</dd>
+  <dt>Hit ratio</dt><dd>HITs ÷ all answered requests. 70% means 7 of every 10 requests were served from the cache. Higher is better.</dd>
+  <dt>Cache key</dt><dd>The name the cache files a copy under. Ours is the path (<code>$uri</code>), e.g. <code>/objects/obj-0007</code>. Two requests for the same path find the same copy.</dd>
+  <dt>Capacity (cache size)</dt><dd>How much the cache can hold. We test 5%, 20% and 50% of the catalogue: room for about 50, 200 or 500 of the 1,000 files.</dd>
+  <dt>Eviction</dt><dd>When the cache is full, something must be thrown out to make room. nginx throws out the file that was used <b>least recently</b> (this rule is called <b>LRU</b>, least recently used).</dd>
+  <dt>Cold cache / warm cache</dt><dd>Cold = empty, at the start of each of our runs. It warms up as files are requested. The first request for each file is always a MISS.</dd>
+  <dt>Freshness, <code>Cache-Control: max-age</code></dt><dd>The origin says how long a copy stays valid. <code>max-age=86400</code> = 86,400 seconds = 1 day. Before that time the copy is <b>fresh</b>; after it, it is <b>stale</b> (expired).</dd>
+  <dt>ETag and revalidation</dt><dd>An <b>ETag</b> is a fingerprint of one version of a file. When a cached copy goes stale, the edge doesn't have to download it again. It asks the origin: "I have the version with ETag X; has it changed?" (header <code>If-None-Match: X</code>). If not, the origin answers <code>304 Not Modified</code> with no body, which is cheap. This is called <b>revalidation</b>. nginx then reports <code>REVALIDATED</code>.</dd>
+  <dt>Origin offload</dt><dd>How much work the CDN took away from the origin: (requests the origin would get without a CDN − requests it gets with the CDN) ÷ the first number.</dd>
+</dl>
+
+<div class="box ours"><span class="label">In our project</span>
+The origin says files stay fresh for 1 day, which is far longer than any run, so in the experiments every answer is either a HIT or a MISS. A second copy of the files under <code>/short/objects/</code> expires after only 5 seconds; we use it only to show revalidation (the 304) in the demo. Each edge has its <b>own</b> cache: E1 and E2 do not share copies.</div>
+
+<!-- ============================================================ -->
+<h2 id="t7"><span class="num">7</span>DNS: turning names into addresses</h2>
+
+<div class="box term"><span class="label">DNS (Domain Name System)</span>
+The internet's phone book. People use names like <code>cdn.lab.test</code>; computers need IP addresses. A client asks a DNS server "what is the address of this name?" and gets an answer.</div>
+
+<dl class="terms">
+  <dt>Domain name</dt><dd>A readable name, e.g. <code>cdn.lab.test</code>. (<code>.test</code> is reserved for testing and never exists on the real internet.)</dd>
+  <dt>A record</dt><dd>An answer that gives an IPv4 address for a name. (AAAA records give IPv6 addresses; we don't use IPv6.)</dd>
+  <dt>Authoritative server</dt><dd>The DNS server that owns the answers for a name. Ours is authoritative for <code>cdn.lab.test</code> only.</dd>
+  <dt>TTL (time to live)</dt><dd>How many seconds the client may remember (cache) an answer before asking again. Ours is <b>5 seconds</b>. Short TTL = changes reach clients quickly, but more DNS questions.</dd>
+  <dt>Response codes (rcode)</dt><dd><code>NOERROR</code> = here is the answer. <code>SERVFAIL</code> = "server failure": we use it when no edge is healthy. <code>REFUSED</code> = "I won't answer you": we use it for clients from unknown subnets or names we don't own.</dd>
+  <dt><code>dig</code></dt><dd>A command-line tool that asks a DNS question and prints the answer. Example: <code>dig @10.26.40.53 cdn.lab.test A</code>.</dd>
+</dl>
+
+<h3>How a CDN uses DNS to pick an edge</h3>
+<p>This is the clever part. Every client asks for the <b>same name</b>, <code>cdn.lab.test</code>. But our DNS server looks at <b>who is asking</b> (the source IP address of the question) and gives different clients different answers:</p>
+<div class="tablewrap"><table>
+<tr><th>Question comes from subnet</th><th>Preferred edge</th><th>If that edge is down, try next</th></tr>
+<tr><td>10.26.10.0/24 (C1)</td><td>E1 (10.26.110.10)</td><td>E2, then E3</td></tr>
+<tr><td>10.26.20.0/24 (C2)</td><td>E2 (10.26.120.10)</td><td>E3, then E1</td></tr>
+<tr><td>10.26.30.0/24 (C3)</td><td>E3 (10.26.130.10)</td><td>E1, then E2</td></tr>
+</table></div>
+<p>This is called <b>request routing</b>. The order "E1 → E2 → E3 → back to E1" goes round in a circle, so it is called <b>cyclic fallback</b>. Real CDNs pick the nearest edge in a similar way. Ours uses a fixed table (a <b>policy</b>), not live measurement.</p>
+
+<div class="box tip"><span class="label">Why clients ask our DNS server directly</span>
+Normally a computer asks a local "resolver", which then asks the real server for it. Then the real server would see the resolver's address, not the client's, and couldn't tell C1 from C2. So our clients send their questions straight to <code>10.26.40.53</code>.</div>
+
+<!-- ============================================================ -->
+<h2 id="t8"><span class="num">8</span>Health checks and failover</h2>
+
+<dl class="terms">
+  <dt>Health check (probe)</dt><dd>The DNS server keeps asking each edge "are you alive?" by fetching the small page <code>/healthz</code>. A working edge answers <code>200 ok</code>.</dd>
+  <dt>Our rules</dt><dd>Probe every edge every <b>1 second</b>. Wait at most <b>500 ms</b> for an answer. After <b>3 failures in a row</b>, mark the edge unhealthy (<b>excluded</b>). After <b>2 successes in a row</b>, mark it healthy again (<b>restored</b>).</dd>
+  <dt>Why not react to a single failure?</dt><dd>One lost packet shouldn't make us drop a good edge. Waiting for 3 failures avoids "flapping" (going up and down all the time). The cost is that we notice a real failure a few seconds late.</dd>
+  <dt>Failover</dt><dd>Moving users away from a broken server to a working one. For us: once E1 is excluded, the DNS server answers C1 with E2.</dd>
+  <dt>Timeout</dt><dd>The longest we wait before giving up. Our clients wait at most <b>1 s</b> to connect and <b>3 s</b> in total for one request.</dd>
+</dl>
+
+<div class="box warn"><span class="label">An important limit of DNS-based failover</span>
+DNS only changes <b>future</b> answers. A client that already has an answer keeps using it until its TTL runs out, and an open TCP connection keeps going to the old edge. So after an edge dies, its clients suffer for a few seconds. Section 11 shows exactly how many.</div>
+
+<!-- ============================================================ -->
+<h2 id="t9"><span class="num">9</span>The workload: which files get asked for</h2>
+
+<dl class="terms">
+  <dt>Workload</dt><dd>The list of requests we send during a test.</dd>
+  <dt>Catalogue</dt><dd>Our 1,000 files, <code>obj-0001</code> to <code>obj-1000</code>, each exactly 64 KiB. Their content is made from a fixed random seed, and we store a <b>SHA-256 hash</b> (a fingerprint) of each, so we can check every downloaded file is exactly right.</dd>
+  <dt>Zipf distribution</dt><dd>In real life a few files are very popular and most are rarely asked for (think of viral videos). Zipf's law models this. Rank the files 1 to 1,000 by popularity. The chance of asking for the file at rank <i>i</i> is proportional to 1 / <i>i</i><sup><i>s</i></sup>. The exact formula is P(<i>i</i>) = <i>i</i><sup>−<i>s</i></sup> ÷ (1<sup>−<i>s</i></sup> + 2<sup>−<i>s</i></sup> + … + 1000<sup>−<i>s</i></sup>).</dd>
+  <dt>Skew (<i>s</i>)</dt><dd>How strongly popularity is concentrated. Bigger <i>s</i> = the top files get a bigger share. We test 0.6, 0.8 and 1.0.</dd>
+  <dt>Seed</dt><dd>The starting number for a random-number generator. The same seed always gives the same "random" list. That makes our tests <b>repeatable</b> (deterministic). We use seeds 42, 137 and 2026, one per repetition.</dd>
+  <dt>Schedule</dt><dd>The exact, saved list of 10,000 requests for one seed and skew: C1 gets 3,334 of them, C2 and C3 get 3,333 each.</dd>
+</dl>
+
+<p>How much of all traffic goes to the most popular files (we computed this from the formula):</p>
+<div class="tablewrap"><table>
+<tr><th>Skew</th><th>Top 1 file</th><th>Top 10 files</th><th>Top 50 (fits a 5% cache)</th><th>Top 200 (20%)</th><th>Top 500 (50%)</th></tr>
+<tr><td>0.6</td><td>2.7%</td><td>11.8%</td><td>26.7%</td><td>50.1%</td><td>74.5%</td></tr>
+<tr><td>0.8</td><td>6.5%</td><td>23.0%</td><td>42.1%</td><td>64.6%</td><td>83.4%</td></tr>
+<tr><td>1.0</td><td>13.4%</td><td>39.1%</td><td>60.1%</td><td>78.5%</td><td>90.7%</td></tr>
+</table></div>
+<p>So a small cache that holds only the top 50 files could still answer 42% of requests at skew 0.8. That is the whole reason caching works.</p>
+
+<!-- ============================================================ -->
+<h2 id="t10"><span class="num">10</span>Experiments: making distance and measuring</h2>
+
+<h3>Faking distance with delay</h3>
+<p>On one laptop, packets arrive almost instantly. To copy real distances, we add delay on purpose with a Linux tool called <b>tc netem</b> ("traffic control, network emulator"). We add it on R2, on the link to each server:</p>
+<div class="tablewrap"><table>
+<tr><th>Profile</th><th>E1 link</th><th>E2 link</th><th>E3 link</th><th>Origin link</th><th>Meaning</th></tr>
+<tr><td>N1</td><td>1 ms</td><td>3 ms</td><td>5 ms</td><td>10 ms</td><td>everything is close</td></tr>
+<tr><td>N2</td><td>5 ms</td><td>10 ms</td><td>20 ms</td><td>50 ms</td><td>medium distances</td></tr>
+<tr><td>N3</td><td>10 ms</td><td>20 ms</td><td>40 ms</td><td>100 ms</td><td>the origin is far away</td></tr>
+</table></div>
+<p>Each value is a <b>one-way</b> delay added in <b>each direction</b>, so the RTT grows by twice the value. Under N2, a ping from C1 to the origin takes 2 × 50 = 100 ms. The origin is always the farthest, like a real one on another continent. The DNS server is never delayed.</p>
+
+<h3>The run matrix</h3>
+<p>A <b>run</b> is one complete test: reset everything, replay 10,000 requests, save every log. We do 117 runs:</p>
+<div class="tablewrap"><table>
+<tr><th>Mode</th><th>What it means</th><th>Skews</th><th>Cache sizes</th><th>Profiles</th><th>Seeds</th><th>Runs</th></tr>
+<tr><td>direct</td><td>no CDN: clients go straight to the origin (the comparison baseline)</td><td>3</td><td>–</td><td>3</td><td>3</td><td>27</td></tr>
+<tr><td>cdn</td><td>normal CDN, all edges healthy</td><td>3</td><td>3</td><td>3</td><td>3</td><td>81</td></tr>
+<tr><td>fail</td><td>CDN, and E1 is "unplugged" after the 5,000th request</td><td>0.8 only</td><td>20% only</td><td>3</td><td>3</td><td>9</td></tr>
+<tr><td colspan="6"><b>Total</b></td><td><b>117</b></td></tr>
+</table></div>
+
+<h3>What we measure</h3>
+<ul>
+  <li><b>Hit ratio</b> per edge and overall.</li>
+  <li><b>Response time</b>: p50, p95 and mean, separately for HITs and MISSes.</li>
+  <li><b>Origin requests</b> and <b>offload</b> compared with the direct run that used the same schedule.</li>
+  <li><b>DNS correctness</b>: did every answer follow the policy?</li>
+  <li><b>Failover timing</b>: how long until E1 was excluded and C1 was served by E2.</li>
+  <li><b>Cache occupancy</b>: how many files each cache really held (explained in Hasnain's part).</li>
+</ul>
+<p>Each setting is repeated with 3 seeds. We report the <b>mean ± sample standard deviation</b>. The standard deviation shows how much the 3 repeats differ; a small value means the result is stable.</p>
+
+<!-- ============================================================ -->
+<h2 id="t11"><span class="num">11</span>Putting it all together: the life of one request</h2>
+
+<p>Let's follow one request: client C1 wants file <code>obj-0007</code>, in CDN mode.</p>
+
+<figure>
+<svg viewBox="0 0 860 400" role="img" aria-label="Message sequence between C1, the DNS server, edge E1 and the origin.">
+  <defs>
+    <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+  </defs>
+  <g style="color: var(--ink)">
+  <rect class="client" x="30" y="10" width="120" height="36" rx="6"/><text x="90" y="34" text-anchor="middle" font-weight="700">C1</text>
+  <rect class="origin" x="250" y="10" width="120" height="36" rx="6"/><text x="310" y="34" text-anchor="middle" font-weight="700">DNS</text>
+  <rect class="edge" x="480" y="10" width="120" height="36" rx="6"/><text x="540" y="34" text-anchor="middle" font-weight="700">E1</text>
+  <rect class="origin" x="700" y="10" width="120" height="36" rx="6"/><text x="760" y="34" text-anchor="middle" font-weight="700">Origin</text>
+  <line class="wire dash" x1="90" y1="46" x2="90" y2="390"/>
+  <line class="wire dash" x1="310" y1="46" x2="310" y2="390"/>
+  <line class="wire dash" x1="540" y1="46" x2="540" y2="390"/>
+  <line class="wire dash" x1="760" y1="46" x2="760" y2="390"/>
+  <line x1="90" y1="80" x2="305" y2="80" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah2)"/>
+  <text x="198" y="72" text-anchor="middle" font-size="13">① A? cdn.lab.test (UDP 53)</text>
+  <line x1="310" y1="115" x2="95" y2="115" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah2)"/>
+  <text x="198" y="107" text-anchor="middle" font-size="13">② 10.26.110.10, TTL 5 s</text>
+  <line x1="90" y1="160" x2="535" y2="160" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah2)"/>
+  <line x1="540" y1="172" x2="95" y2="172" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah2)"/>
+  <text x="315" y="152" text-anchor="middle" font-size="13">③ TCP handshake: SYN, SYN-ACK, ACK (port 80)</text>
+  <line x1="90" y1="215" x2="535" y2="215" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah2)"/>
+  <text x="315" y="207" text-anchor="middle" font-size="13">④ GET /objects/obj-0007</text>
+  <line x1="540" y1="255" x2="755" y2="255" stroke="currentColor" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ah2)"/>
+  <text x="650" y="247" text-anchor="middle" font-size="13">⑤ only on a MISS: GET</text>
+  <line x1="760" y1="290" x2="545" y2="290" stroke="currentColor" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ah2)"/>
+  <text x="650" y="282" text-anchor="middle" font-size="13">⑥ 200 OK + file</text>
+  <line x1="540" y1="340" x2="95" y2="340" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah2)"/>
+  <text x="315" y="332" text-anchor="middle" font-size="13">⑦ 200 OK + file, X-Cache-Status: HIT or MISS</text>
+  <text x="315" y="375" text-anchor="middle" font-size="12" class="soft">C1 then checks the file's SHA-256 hash and writes one record to its log</text>
+  </g>
+</svg>
+<figcaption>One request in CDN mode. Steps ⑤ and ⑥ happen only on a MISS. Steps ① and ② happen only when C1's remembered DNS answer is older than 5 s; ③ happens only when C1 needs a new connection.</figcaption>
+</figure>
+
+<ol class="steps">
+  <li><b>Ask DNS (application layer, over UDP).</b> C1 sends "what is the A record of <code>cdn.lab.test</code>?" to <code>10.26.40.53</code> port 53. The packet goes C1 → R1 → R2 → DNS server: both routers. The DNS server sees the question comes from <code>10.26.10.10</code>, which is in <code>10.26.10.0/24</code>, so C1's preferred edge is E1. E1 is healthy, so it answers <code>10.26.110.10</code> with TTL 5.</li>
+  <li><b>Remember the answer.</b> C1 keeps the answer for 5 seconds and doesn't ask again during that time.</li>
+  <li><b>Connect (transport layer, TCP).</b> If C1 has no open connection to E1, it does the TCP handshake with <code>10.26.110.10</code> port 80. Every time its DNS answer expires, C1 asks again and opens a fresh connection to whatever address it gets, so a changed answer really takes effect.</li>
+  <li><b>Request (application layer, HTTP).</b> C1 sends <code>GET /objects/obj-0007</code> with its own <code>X-Request-ID</code>.</li>
+  <li><b>Edge looks in its cache.</b> E1 looks up the key <code>/objects/obj-0007</code>.
+    <ul>
+      <li><b>HIT:</b> E1 answers at once. Cost for C1 ≈ one round trip to E1.</li>
+      <li><b>MISS:</b> E1 asks the origin (E1 → R2 → origin), with the same request ID, gets the file, stores it and answers C1. Cost ≈ C1's round trip to E1 <b>plus</b> E1's round trip to the origin.</li>
+    </ul></li>
+  <li><b>Check and record.</b> C1 checks the SHA-256 of the 65,536 bytes against the catalogue. It writes one line to its record file: times, which edge, HIT or MISS, status, hash result, any error. Then it starts the next request. Each client has only <b>one request in progress at a time</b>.</li>
+</ol>
+
+<p>In <b>direct mode</b>, steps 1, 2 and 5 are skipped: C1 connects straight to the origin, <code>10.26.40.10</code>. Every request then reaches the origin.</p>
+
+<h3>Why the delay numbers come out as they do</h3>
+<p>Delay is only added on R2's links to the servers. Take C1 under profile N1 (E1 link 1 ms, origin link 10 ms):</p>
+<ul>
+  <li><b>Direct:</b> C1 ↔ origin crosses the origin link twice (there and back): 2 × 10 = <b>20 ms</b> RTT. Measured p50: 21.1 ms (the extra 1 ms is sending 64 KiB plus the server's work).</li>
+  <li><b>CDN HIT from E1:</b> 2 × 1 = <b>2 ms</b> RTT. C1's measured median was 2.9 ms (most of its requests were HITs): about seven times faster than direct.</li>
+  <li><b>CDN MISS:</b> C1 ↔ E1 (2 × 1) plus E1 ↔ origin. E1 ↔ origin crosses the E1 link <b>and</b> the origin link: 2 × (1 + 10). Total 2 + 22 = <b>24 ms</b>, which is <b>slower than going direct</b> (20 ms). For C3 it is 2 × 5 + 2 × (5 + 10) = 40 ms.</li>
+</ul>
+<p>So a CDN only helps when the hit ratio is high enough. That is the main lesson in our results.</p>
+
+<h3>What happens when E1 dies</h3>
+<p>In a fail run, after the 5,000th request finishes, we "unplug E1's cable". Here is what happened in our runs (average of the N1 runs):</p>
+
+<figure>
+<svg viewBox="0 0 860 230" role="img" aria-label="Timeline after E1 is unplugged: failed probe at about 1.1 s, exclusion at about 4.2 s, C1 gets E2 from DNS at about 8.0 s.">
+  <rect x="40" y="82" width="234" height="28" class="bad" opacity=".85"/>
+  <text x="157" y="101" text-anchor="middle" font-size="12">request in flight waits 3 s</text>
+  <rect x="274" y="82" width="390" height="28" class="bad" opacity=".55"/>
+  <text x="469" y="101" text-anchor="middle" font-size="12">C1 still uses E1 (TTL 5 s): 5 × 1 s connect timeouts</text>
+  <line x1="40" y1="120" x2="830" y2="120" stroke="var(--ink)" stroke-width="2"/>
+  <line x1="40" y1="120" x2="40" y2="126" stroke="var(--ink)" stroke-width="1.5"/><line x1="118" y1="120" x2="118" y2="126" stroke="var(--ink)" stroke-width="1.5"/><line x1="196" y1="120" x2="196" y2="126" stroke="var(--ink)" stroke-width="1.5"/><line x1="274" y1="120" x2="274" y2="126" stroke="var(--ink)" stroke-width="1.5"/><line x1="352" y1="120" x2="352" y2="126" stroke="var(--ink)" stroke-width="1.5"/><line x1="430" y1="120" x2="430" y2="126" stroke="var(--ink)" stroke-width="1.5"/><line x1="508" y1="120" x2="508" y2="126" stroke="var(--ink)" stroke-width="1.5"/><line x1="586" y1="120" x2="586" y2="126" stroke="var(--ink)" stroke-width="1.5"/><line x1="664" y1="120" x2="664" y2="126" stroke="var(--ink)" stroke-width="1.5"/><line x1="742" y1="120" x2="742" y2="126" stroke="var(--ink)" stroke-width="1.5"/><line x1="820" y1="120" x2="820" y2="126" stroke="var(--ink)" stroke-width="1.5"/>
+  <g font-size="12" class="soft"><text x="40" y="142" text-anchor="middle">0 s</text><text x="118" y="142" text-anchor="middle">1</text><text x="196" y="142" text-anchor="middle">2</text><text x="274" y="142" text-anchor="middle">3</text><text x="352" y="142" text-anchor="middle">4</text><text x="430" y="142" text-anchor="middle">5</text><text x="508" y="142" text-anchor="middle">6</text><text x="586" y="142" text-anchor="middle">7</text><text x="664" y="142" text-anchor="middle">8</text><text x="742" y="142" text-anchor="middle">9</text><text x="820" y="142" text-anchor="middle">10 s</text></g>
+  <line x1="40" y1="120" x2="40" y2="22" stroke="var(--red)" stroke-width="2"/>
+  <text x="46" y="26" font-size="13" font-weight="700">E1 unplugged</text>
+  <line x1="126" y1="82" x2="126" y2="48" stroke="var(--amber)" stroke-width="2"/>
+  <text x="131" y="52" font-size="12">first failed probe ≈1.1 s</text>
+  <line x1="367" y1="82" x2="367" y2="48" stroke="var(--amber)" stroke-width="2"/>
+  <text x="372" y="52" font-size="12">E1 excluded ≈4.2 s</text>
+  <line x1="664" y1="120" x2="664" y2="22" stroke="var(--green)" stroke-width="2"/>
+  <text x="658" y="26" font-size="13" font-weight="700" text-anchor="end">C1 asks again → gets E2 ≈8.0 s</text>
+  <line x1="274" y1="150" x2="274" y2="172" stroke="var(--soft)" stroke-width="1.5"/>
+  <text x="274" y="190" font-size="12" text-anchor="middle">at 3.0 s C1 asks DNS again, but E1 is not excluded yet, so it gets E1 again</text>
+</svg>
+<figcaption>Failover timeline under profile N1. Numbers are averages of our three N1 fail runs.</figcaption>
+</figure>
+
+<ol>
+  <li>C1 had a request in flight to E1. Nobody answers, so it waits for the full 3 s timeout and fails.</li>
+  <li>Meanwhile the DNS server's probes to E1 start failing. Each failed probe waits 500 ms, and probes run about every 1.5 s, so the third failure (exclusion) comes at about 4 s.</li>
+  <li>At 3 s, C1's DNS answer had expired, so it asked again. E1 wasn't excluded yet, so C1 got E1 again, <b>valid for 5 more seconds</b>.</li>
+  <li>For those 5 seconds, every connection attempt to E1 fails after 1 s: 5 more failures.</li>
+  <li>At about 8 s the answer expires again. Now E1 is excluded, so DNS says E2. C1's next request succeeds through E2.</li>
+</ol>
+<p>So C1 had 6 failures, and recovery took about <b>8 s = 3 s timeout + 5 s TTL</b>. C2 and C3 were not affected. When we plug E1 back in, it is restored after 2 good probes, about 1.8 s.</p>
+
+<!-- ============================================================ -->
+<h2 id="t12"><span class="num">12</span>What we found (the results in plain words)</h2>
+
+<p>All 117 runs were valid: 1,170,000 requests, only 57 failed (all of them C1's requests in the fail runs, 6 to 8 per run), and 0 files with a wrong hash. Every one of the 16,616 DNS answers followed the policy.</p>
+
+<ol>
+  <li><b>Bigger cache and higher skew = higher hit ratio.</b> Under N3: 15.7% (5% cache, skew 0.6) up to 80.2% (50% cache, skew 1.0).</li>
+  <li><b>The origin gets much less work.</b> The offload equals the hit ratio: a 50% cache at skew 0.8 removes about 72% of the origin's requests.</li>
+  <li><b>HITs are very fast, MISSes are slower than going direct.</b> Under N3, a HIT's p50 is 41 ms, a MISS's is 282 ms, and going direct takes 201 ms.</li>
+  <li><b>So the CDN only wins when enough requests hit.</b> Under N3, the mean response time with a 50% cache is 112–153 ms, against 202 ms direct. With a 5% cache at skew 0.6 it is 280 ms, <b>worse</b> than direct. The p95 of the CDN is always worse than direct, because the slowest 5% are MISSes.</li>
+  <li><b>Failover works but costs about 8 s</b> for the affected clients (3 s timeout + 5 s TTL).</li>
+  <li><b>nginx's cache is sometimes bigger than its limit.</b> It only checks its size every 10 s, so when requests arrive quickly (N1) a "50-file" cache held 141 files on average. That makes small caches look better under N1 than N3. Hasnain's part explains this.</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="t13"><span class="num">13</span>The project's files and who owns what</h2>
+
+<div class="tablewrap"><table>
+<tr><th>File</th><th>What it does</th><th>Owner</th></tr>
+<tr><td><code>configs/topology.json</code></td><td>All addresses and subnets</td><td>Ibrahim</td></tr>
+<tr><td><code>scripts/lab.py</code></td><td>Builds and removes the network, checks it, adds delay</td><td>Ibrahim</td></tr>
+<tr><td><code>configs/delay_profiles.json</code></td><td>The N1, N2, N3 delays</td><td>Ibrahim</td></tr>
+<tr><td><code>compose.yaml</code></td><td>Starts the 8 containers</td><td>Ibrahim (network side), Hasnain (nginx side)</td></tr>
+<tr><td><code>configs/nginx/origin.conf</code>, <code>edge.conf</code>, <code>cache/*.conf</code></td><td>The origin and edge web servers and cache sizes</td><td>Hasnain</td></tr>
+<tr><td><code>src/workload/catalogue.py</code></td><td>Makes the 1,000 files and their hashes</td><td>Hasnain</td></tr>
+<tr><td><code>scripts/analyze.py</code></td><td>Turns the 117 runs into tables and plots</td><td>Hasnain</td></tr>
+<tr><td><code>src/dns_redirector/server.py</code>, <code>configs/dns/policy.json</code></td><td>Our DNS server and its policy</td><td>Obaid</td></tr>
+<tr><td><code>src/workload/scheduler.py</code></td><td>Makes Zipf schedules and runs the clients</td><td>Obaid</td></tr>
+<tr><td><code>scripts/experiment.py</code></td><td>Runs one experiment or all 117</td><td>Obaid (packet capture and E1 unplug: Ibrahim)</td></tr>
+<tr><td><code>scripts/reset_lab.sh</code>, <code>stop_lab.sh</code>, <code>smoke_check.sh</code>, <code>run_workload.sh</code></td><td>Helper scripts to reset, stop, test and run</td><td>shared</td></tr>
+<tr><td><code>tests/</code></td><td>102 automatic tests (<code>python3 -m unittest discover -s tests</code>)</td><td>shared</td></tr>
+<tr><td><code>RUNNING.md</code></td><td>Step-by-step guide to running everything</td><td>shared</td></tr>
+</table></div>
+
+<h3>Words to know (quick list)</h3>
+<div class="tablewrap"><table>
+<tr><th>Word</th><th>Short meaning</th></tr>
+<tr><td>CDN</td><td>Many nearby cache servers in front of one far origin</td></tr>
+<tr><td>Origin / edge</td><td>The real file owner / a nearby cache server</td></tr>
+<tr><td>HIT / MISS</td><td>The edge had the file / had to fetch it from the origin</td></tr>
+<tr><td>Hit ratio</td><td>Share of requests that were HITs</td></tr>
+<tr><td>Offload</td><td>Share of origin work the CDN removed</td></tr>
+<tr><td>Subnet, /24, /30</td><td>A local network; 256 or 4 addresses</td></tr>
+<tr><td>Router, gateway, forwarding</td><td>Connects subnets; the router you send to; passing packets on</td></tr>
+<tr><td>Namespace, veth, bridge</td><td>Fake computer, fake cable, fake switch in Linux</td></tr>
+<tr><td>TCP / UDP / port</td><td>Reliable connection / single packets / program number</td></tr>
+<tr><td>RTT, p50, p95</td><td>Round-trip time; median; slowest-5% boundary</td></tr>
+<tr><td>DNS, A record, TTL</td><td>Name → address; the answer; how long to remember it</td></tr>
+<tr><td>Health check, exclusion, failover</td><td>"Are you alive?"; marking an edge dead; moving users away</td></tr>
+<tr><td>Zipf, skew, seed</td><td>Few popular files; how concentrated; makes the randomness repeatable</td></tr>
+<tr><td>netem, IFB</td><td>Linux tool that adds delay; helper device to delay incoming traffic</td></tr>
+<tr><td>pcap / pcapng</td><td>Packet-capture files that Wireshark opens</td></tr>
+</table></div>
+<div class="part" id="part2">
+  <h2>Part 2 · Ibrahim's part: the network, delays, failures and packet captures</h2>
+  <p>You built the "roads" that everything else drives on: the 11 fake machines, the cables, the two routers, the slow links, the edge-failure switch and the packet recordings. This part explains how each piece works and why it was built that way.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="m1"><span class="num">14</span>Your job in one paragraph</h2>
+<p>You are responsible for <b>topology, routing, impairments and packet captures</b>. In plain words: you build the network map from section 4 inside Linux, make sure every packet really goes through R1 and R2, add the N1/N2/N3 delays on R2, "cut E1's cable" during fail runs, and record packets so we can prove in Wireshark that the system does what we claim.</p>
+
+<div class="tablewrap"><table>
+<tr><th>Your file</th><th>What is in it</th></tr>
+<tr><td><code>configs/topology.json</code></td><td>Every subnet, gateway and host address. Nothing else in the code types an address for the network build: <code>lab.py</code> reads them all from here.</td></tr>
+<tr><td><code>scripts/lab.py</code></td><td>The network builder. Commands: <code>doctor</code>, <code>probe</code>, <code>plan</code>, <code>up</code>, <code>verify</code>, <code>down</code>, <code>shape</code>.</td></tr>
+<tr><td><code>configs/delay_profiles.json</code></td><td>The N1/N2/N3 delays for each link on R2.</td></tr>
+<tr><td><code>compose.yaml</code> (network side)</td><td><code>network_mode: none</code> for all 8 containers, so Docker adds no network of its own.</td></tr>
+<tr><td><code>scripts/experiment.py</code>, classes <code>Capture</code> and <code>FailureInjector</code>, functions <code>check_rtts</code> and <code>restore_e1</code></td><td>Packet recording, the E1 unplug, the delay check before every run, and the replug.</td></tr>
+<tr><td><code>scripts/reset_lab.sh</code>, <code>stop_lab.sh</code></td><td>Rebuild the lab from scratch, or stop it.</td></tr>
+<tr><td><code>docs/PHASE1.md</code>, <code>docs/ARCHITECTURE.md</code></td><td>The setup guide and the topology description (<code>ARCHITECTURE.md</code> still says "untested": update it in Phase 7).</td></tr>
+</table></div>
+
+<!-- ============================================================ -->
+<h2 id="m2"><span class="num">15</span>The addressing plan, and why it looks like this</h2>
+
+<div class="tablewrap"><table>
+<tr><th>Subnet</th><th>Name in the code</th><th>Router side</th><th>Who lives there</th></tr>
+<tr><td>10.26.10.0/24</td><td><code>c10</code></td><td>R1 = .1</td><td>C1 = 10.26.10.10</td></tr>
+<tr><td>10.26.20.0/24</td><td><code>c20</code></td><td>R1 = .1</td><td>C2 = 10.26.20.10</td></tr>
+<tr><td>10.26.30.0/24</td><td><code>c30</code></td><td>R1 = .1</td><td>C3 = 10.26.30.10</td></tr>
+<tr><td>10.26.254.0/30</td><td><code>t0</code> (transit)</td><td>R1 = .1, R2 = .2</td><td>only the two routers</td></tr>
+<tr><td>10.26.110.0/24</td><td><code>e110</code></td><td>R2 = .1</td><td>E1 = 10.26.110.10</td></tr>
+<tr><td>10.26.120.0/24</td><td><code>e120</code></td><td>R2 = .1</td><td>E2 = 10.26.120.10</td></tr>
+<tr><td>10.26.130.0/24</td><td><code>e130</code></td><td>R2 = .1</td><td>E3 = 10.26.130.10</td></tr>
+<tr><td>10.26.40.0/24</td><td><code>s40</code> (service)</td><td>R2 = .1</td><td>Origin = 10.26.40.10, DNS = 10.26.40.53</td></tr>
+</table></div>
+
+<ul>
+  <li><b>Readable numbers.</b> Client subnets are 10, 20, 30. Edge subnets are 110, 120, 130 (the "1" in front means "edge"). The service subnet is 40. The router is always <code>.1</code> and the main host is always <code>.10</code>. The DNS server is <code>.53</code>, because 53 is the DNS port. Anyone reading a capture can tell who a packet belongs to at a glance.</li>
+  <li><b>Every client group has its own subnet.</b> This is what lets the DNS server tell C1, C2 and C3 apart: it looks at the source subnet of each question.</li>
+  <li><b>Every edge has its own subnet and its own link on R2.</b> That lets us give each edge a different delay (E1 nearest, E3 farthest) on its own link.</li>
+  <li><b>The transit link is a /30</b> because it only needs two addresses, one per router.</li>
+  <li><b>Static routes.</b> R1 knows that 10.26.40/110/120/130 are "through R2" (via 10.26.254.2). R2 knows that 10.26.10/20/30 are "through R1" (via 10.26.254.1). Every host has a default route to its own router. There are only two routers, so we don't need a routing protocol like OSPF.</li>
+</ul>
+
+<p>Here is R1's real routing table, saved at the start of a run (<code>results/runs/&lt;run&gt;/routes.txt</code>):</p>
+<pre><code>10.26.10.0/24 dev c10 proto kernel scope link src 10.26.10.1     <span class="c">← "connected": R1 is on this subnet</span>
+10.26.20.0/24 dev c20 proto kernel scope link src 10.26.20.1
+10.26.30.0/24 dev c30 proto kernel scope link src 10.26.30.1
+10.26.40.0/24 via 10.26.254.2 dev t0                             <span class="c">← static: "give it to R2"</span>
+10.26.110.0/24 via 10.26.254.2 dev t0
+10.26.120.0/24 via 10.26.254.2 dev t0
+10.26.130.0/24 via 10.26.254.2 dev t0
+10.26.254.0/30 dev t0 proto kernel scope link src 10.26.254.1</code></pre>
+<p><b>Connected routes</b> appear by themselves when you give an interface an address. We only add the <b>static</b> ones. On purpose, neither router has a default route: a packet for an unknown address is dropped, not sent somewhere by accident.</p>
+
+<!-- ============================================================ -->
+<h2 id="m3"><span class="num">16</span>How <code>lab.py up</code> builds the network</h2>
+
+<h3>The 11 namespaces</h3>
+<ul>
+  <li><b>8 belong to containers:</b> <code>c1 c2 c3 e1 e2 e3 origin dns</code>. Docker made them when it started the containers. <code>lab.py</code> doesn't create these; it gives them a name with <code>ip netns attach mcdn26-c1 &lt;process id&gt;</code>, so we can reach them with <code>ip netns exec</code>.</li>
+  <li><b>3 are plain namespaces</b> that <code>lab.py</code> creates itself with <code>ip netns add</code>: <code>r1</code>, <code>r2</code> and <code>fabric</code>.</li>
+</ul>
+
+<div class="box term"><span class="label">The "fabric" namespace: our wiring cupboard</span>
+All 8 bridges (switches) live in one extra namespace called <code>mcdn26-fabric</code>. Every cable is also <b>created</b> inside the fabric, and then one end is moved to its machine. So the laptop's own network never sees any lab interface: the lab cannot interfere with your Wi-Fi, and your Wi-Fi cannot sneak into the lab.</div>
+
+<figure>
+<svg viewBox="0 0 880 300" role="img" aria-label="How C1 is wired: C1's eth0 is one end of a veth cable whose other end, pc1, is plugged into bridge bc10 in the fabric namespace. Router R1's interface c10 is another veth whose fabric end pc10 is plugged into the same bridge.">
+  <defs><marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+  <rect class="client" x="15" y="70" width="170" height="130" rx="10"/>
+  <text x="100" y="95" text-anchor="middle" font-weight="700">mcdn26-c1</text>
+  <text x="100" y="113" text-anchor="middle" font-size="12" class="soft">(C1's container)</text>
+  <rect class="node" x="45" y="135" width="110" height="44" rx="6"/>
+  <text x="100" y="155" text-anchor="middle" font-size="14" font-weight="700">eth0</text>
+  <text x="100" y="172" text-anchor="middle" font-size="12">10.26.10.10/24</text>
+
+  <rect class="node" x="270" y="30" width="340" height="240" rx="10" style="stroke-dasharray:6 4"/>
+  <text x="440" y="55" text-anchor="middle" font-weight="700">mcdn26-fabric</text>
+  <text x="440" y="73" text-anchor="middle" font-size="12" class="soft">(the wiring cupboard: holds all 8 bridges)</text>
+  <rect class="node" x="300" y="135" width="70" height="44" rx="6"/><text x="335" y="162" text-anchor="middle" font-size="14">pc1</text>
+  <rect class="router" x="390" y="120" width="100" height="74" rx="8"/>
+  <text x="440" y="152" text-anchor="middle" font-weight="700">bc10</text>
+  <text x="440" y="172" text-anchor="middle" font-size="12">bridge (switch)</text>
+  <rect class="node" x="510" y="135" width="70" height="44" rx="6"/><text x="545" y="162" text-anchor="middle" font-size="14">pc10</text>
+  <line class="wire" x1="370" y1="157" x2="390" y2="157"/>
+  <line class="wire" x1="490" y1="157" x2="510" y2="157"/>
+  <text x="440" y="232" text-anchor="middle" font-size="12" class="soft">"p" + name = a port plugged into the bridge</text>
+  <text x="440" y="250" text-anchor="middle" font-size="12" class="soft">"b" + LAN name = the bridge</text>
+
+  <rect class="router" x="695" y="70" width="170" height="130" rx="10"/>
+  <text x="780" y="95" text-anchor="middle" font-weight="700">mcdn26-r1</text>
+  <text x="780" y="113" text-anchor="middle" font-size="12" class="soft">(router R1)</text>
+  <rect class="node" x="725" y="135" width="110" height="44" rx="6"/>
+  <text x="780" y="155" text-anchor="middle" font-size="14" font-weight="700">c10</text>
+  <text x="780" y="172" text-anchor="middle" font-size="12">10.26.10.1/24</text>
+
+  <line x1="155" y1="157" x2="300" y2="157" stroke="var(--accent)" stroke-width="4"/>
+  <text x="228" y="148" text-anchor="middle" font-size="12">veth pair</text>
+  <line x1="580" y1="157" x2="725" y2="157" stroke="var(--accent)" stroke-width="4"/>
+  <text x="652" y="148" text-anchor="middle" font-size="12">veth pair</text>
+</svg>
+<figcaption>One subnet in detail (C1's). Every other subnet is wired the same way. The two thick blue lines are virtual cables.</figcaption>
+</figure>
+
+<h3>The naming rule</h3>
+<div class="tablewrap"><table>
+<tr><th>Name</th><th>Where it lives</th><th>What it is</th><th>Example</th></tr>
+<tr><td><code>b</code> + LAN</td><td>fabric</td><td>the bridge of that subnet</td><td><code>bc10</code>, <code>be110</code>, <code>bs40</code></td></tr>
+<tr><td><code>p</code> + LAN</td><td>fabric</td><td>the bridge port leading to the router</td><td><code>pc10</code>, <code>pe110</code></td></tr>
+<tr><td><code>p</code> + host</td><td>fabric</td><td>the bridge port leading to a host</td><td><code>pc1</code>, <code>pe1</code>, <code>porigin</code></td></tr>
+<tr><td>LAN name</td><td>router</td><td>the router's interface on that subnet</td><td>R1: <code>c10</code>; R2: <code>e110</code>, <code>s40</code></td></tr>
+<tr><td><code>t0</code></td><td>both routers</td><td>the transit link</td><td>R1 <code>10.26.254.1</code> ↔ R2 <code>10.26.254.2</code></td></tr>
+<tr><td><code>eth0</code></td><td>every host</td><td>the host's only interface</td><td>C1's <code>eth0</code> = 10.26.10.10</td></tr>
+</table></div>
+<p>This is why "unplug E1" is <code>ip link set pe1 down</code> inside the fabric: <code>pe1</code> is E1's port on the switch.</p>
+
+<h3>The build, step by step</h3>
+<p>You can print every command without running anything: <code>python3 scripts/lab.py plan</code> (it works on any computer, even Windows). In order, <code>up</code> does this:</p>
+<ol class="steps">
+  <li><b>Check first, change nothing.</b> All 8 containers must be running, belong to this project folder, use <code>network_mode: none</code> and have no interface except <code>lo</code>. No <code>mcdn26-*</code> namespace may already exist. If anything is wrong, it stops before touching anything.</li>
+  <li><b>Name or create the 11 namespaces</b> (attach the 8 container ones; add <code>r1</code>, <code>r2</code>, <code>fabric</code>).</li>
+  <li><b>In every namespace:</b> switch on <code>lo</code> (the loopback interface, "talking to yourself") and switch off IPv6. We use only IPv4, and IPv6 would otherwise send automatic "hello" packets that clutter the captures.</li>
+  <li><b>Turn R1 and R2 into routers:</b> <code>sysctl net.ipv4.ip_forward=1</code>. Hosts keep forwarding off.</li>
+  <li><b>Make the transit cable:</b> create the veth pair <code>tr1</code>/<code>tr2</code> in the fabric, move one end to R1 and the other to R2, rename both to <code>t0</code>, add the /30 addresses, switch them on. It's a direct cable: no bridge needed for two routers.</li>
+  <li><b>For each of the 7 subnets:</b> create the bridge <code>b…</code>, create a veth pair, plug one end (<code>p…</code>) into the bridge, move the other end into the router, rename it to the LAN name and give it the gateway address (<code>.1</code>).</li>
+  <li><b>For each of the 8 hosts:</b> create a veth pair, plug <code>p&lt;host&gt;</code> into its subnet's bridge, move the other end into the host, rename it <code>eth0</code>, give it its address and a default route to its gateway.</li>
+  <li><b>Add the static routes</b> on R1 and R2 (section 15).</li>
+  <li><b>Save the state</b> to <code>/run/minicdn26/state.json</code> and mark it <code>"ready": true</code>.</li>
+</ol>
+
+<p>Here are the real commands for C1 (from <code>lab.py plan</code>):</p>
+<pre><code>ip netns exec mcdn26-fabric ip link add pc1 type veth peer name vc1    <span class="c"># make the cable</span>
+ip netns exec mcdn26-fabric ip link set pc1 master bc10                 <span class="c"># plug one end into the switch</span>
+ip netns exec mcdn26-fabric ip link set pc1 up
+ip netns exec mcdn26-fabric ip link set vc1 netns mcdn26-c1             <span class="c"># push the other end into C1</span>
+ip netns exec mcdn26-c1 ip link set vc1 name eth0                       <span class="c"># rename it</span>
+ip netns exec mcdn26-c1 ip addr add 10.26.10.10/24 dev eth0             <span class="c"># give it an address</span>
+ip netns exec mcdn26-c1 ip link set eth0 up
+ip netns exec mcdn26-c1 ip route add default via 10.26.10.1             <span class="c"># gateway = R1</span></code></pre>
+
+<div class="box tip"><span class="label">Why the containers must be started first</span>
+<code>lab.py up</code> plugs cables into the containers' namespaces, so the containers must already exist (<code>docker compose up -d</code>). If a container is restarted, Docker gives it a <b>brand-new</b> namespace with no cables in it. Then you must run <code>lab.py down</code> and <code>lab.py up</code> again. <code>reset_lab.sh</code> does the whole sequence for you.</div>
+
+<!-- ============================================================ -->
+<h2 id="m4"><span class="num">17</span>Safety features in <code>lab.py</code></h2>
+<p><code>lab.py</code> runs as root (with <code>sudo</code>), so a mistake could break the laptop's own network. These rules prevent that:</p>
+<ul>
+  <li><b>It only touches what it made.</b> Every namespace it creates or attaches is recorded with its identity (the device and inode numbers of <code>/run/netns/&lt;name&gt;</code>, which are like a fingerprint). <code>down</code> deletes only namespaces whose fingerprint still matches. It never deletes something just because its name starts with <code>mcdn26-</code>.</li>
+  <li><b>Undo on failure.</b> If any build step fails halfway (or you press Ctrl+C), <code>up</code> runs the clean-up straight away, so you are not left with half a network.</li>
+  <li><b>A lock.</b> Two copies of <code>lab.py</code> can't change the lab at the same time (file lock on <code>/run/minicdn26/lock</code>).</li>
+  <li><b>Root-owned state folder.</b> It refuses to work if <code>/run/minicdn26</code> is a symlink or can be written by other users.</li>
+  <li><b>Wrong checkout protection.</b> If the containers or the saved state belong to a different copy of the project folder, it refuses.</li>
+  <li><b>The address file is checked.</b> Before doing anything, <code>validate_config</code> checks <code>topology.json</code>: exactly 8 hosts, no overlapping subnets, every gateway and host address inside its subnet, no duplicates, and none of them the network or broadcast address.</li>
+  <li><b><code>down</code> leaves the containers running.</b> It only removes the network. Docker Compose starts and stops the containers.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="m5"><span class="num">18</span>Checking the network: <code>doctor</code>, <code>probe</code>, <code>verify</code></h2>
+
+<div class="tablewrap"><table>
+<tr><th>Command</th><th>What it checks</th><th>Our evidence</th></tr>
+<tr><td><code>doctor</code></td><td>Read-only list: Linux, Python ≥ 3.10, and that the tools exist (<code>docker ip tc nsenter sysctl ping traceroute tcpdump curl dig iperf3 editcap modprobe</code>), the Docker daemon, Compose, the IFB kernel module, and the versions.</td><td><code>results/phase1-doctor.json</code></td></tr>
+<tr><td><code>probe</code></td><td>Makes a throw-away namespace and actually tries every kernel feature we need: bridge, veth, IFB, netem on egress, ingress redirect to IFB, forwarding. Then deletes it.</td><td><code>results/phase1-probe.json</code></td></tr>
+<tr><td><code>verify</code></td><td>Tests the built network (next list).</td><td><code>results/phase1-20261127T141618897175Z/</code>: 53 of 53 checks passed</td></tr>
+</table></div>
+
+<p>What <code>verify</code> does:</p>
+<ol>
+  <li>Saves every namespace's addresses and routes, and checks each host has exactly <code>lo</code> and <code>eth0</code> (no extra hidden interface).</li>
+  <li>Pings from each client to each server: 3 clients × 5 servers = 15 ping tests.</li>
+  <li>Runs <code>traceroute</code> from C1 to the origin and requires exactly these hops:
+<pre><code> 1  10.26.10.1     <span class="c">← R1 (C1's gateway)</span>
+ 2  10.26.254.2    <span class="c">← R2 (its address on the transit link, where the packet came in)</span>
+ 3  10.26.40.10    <span class="c">← the origin</span></code></pre></li>
+  <li><b>The bypass test.</b> It switches forwarding <b>off</b> on R1 and pings the origin from all 3 clients: every ping must <b>fail</b>. Then the same for R2. If any ping still worked, there would be a hidden path around a router (for example through Docker's network). Then forwarding is switched back on and one last ping must work.</li>
+</ol>
+
+<div class="box ours"><span class="label">Why the bypass test matters</span>
+The course requires traffic to cross two routers. A successful traceroute shows that traffic <i>can</i> go through both routers. The bypass test shows it <i>has no other way</i>. Both checks passed on your Fedora laptop.</div>
+
+<!-- ============================================================ -->
+<h2 id="m6"><span class="num">19</span>Adding delay (impairments) with <code>tc</code></h2>
+
+<h3>The words</h3>
+<dl class="terms">
+  <dt><code>tc</code> (traffic control)</dt><dd>The Linux command that controls how packets leave an interface: in what order, how fast, with what delay.</dd>
+  <dt>qdisc (queueing discipline)</dt><dd>The "waiting line" attached to an interface, together with its rule for releasing packets. Every interface has one. A <b>root qdisc</b> handles the packets going <b>out</b> (egress).</dd>
+  <dt>netem</dt><dd>A qdisc that pretends to be a long or bad network. We only use its <code>delay</code> option: hold each packet for X ms before releasing it. It can also drop, duplicate or reorder packets, but we don't.</dd>
+  <dt>prio</dt><dd>A qdisc with several lanes (bands). A filter decides which lane each packet takes. We use it so only some packets enter the slow lane.</dd>
+  <dt>filter (u32)</dt><dd>A rule that looks at bytes in the packet header, e.g. "destination IP = 10.26.110.10", and sends matching packets somewhere.</dd>
+  <dt>Egress / ingress</dt><dd>Egress = packets <b>leaving</b> an interface. Ingress = packets <b>arriving</b>.</dd>
+  <dt>IFB (Intermediate Functional Block)</dt><dd>A fake interface used as a helper. Linux can only <b>delay</b> outgoing packets; on the incoming side it can only filter them. The trick: catch the incoming packets, <b>redirect</b> them to an IFB device (action <code>mirred … redirect</code>), and put a netem on the IFB's outgoing side. Then incoming packets get delayed too.</dd>
+</dl>
+
+<h3>Where we add delay and why</h3>
+<p>All delay is added on <b>R2</b>, on its four server links: <code>e110</code>, <code>e120</code>, <code>e130</code> and <code>s40</code>. Each link is delayed <b>once in each direction</b>. That gives clean arithmetic: the extra RTT through a link is always 2 × its value.</p>
+
+<figure>
+<svg viewBox="0 0 880 290" role="img" aria-label="Shaping on R2's e110 link. Outgoing packets to E1 go through a prio qdisc; a filter on destination 10.26.110.10 sends them into band 1:1 with netem delay. Incoming packets from E1 are matched by source address on the ingress hook and redirected to device ifbe110, whose netem delays them.">
+  <defs><marker id="ah4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+  <g style="color: var(--ink)">
+  <rect class="router" x="15" y="20" width="580" height="255" rx="12"/>
+  <text x="30" y="44" font-weight="700">Inside R2, interface e110 (towards E1)</text>
+  <text x="30" y="80" font-size="13" font-weight="700">Going OUT to E1 (egress):</text>
+  <rect class="node" x="30" y="92" width="120" height="44" rx="6"/><text x="90" y="112" text-anchor="middle" font-size="13">prio qdisc 1:</text><text x="90" y="128" text-anchor="middle" font-size="11" class="soft">2 lanes</text>
+  <rect class="node" x="190" y="92" width="170" height="44" rx="6"/><text x="275" y="112" text-anchor="middle" font-size="13">filter: dst = 10.26.110.10?</text><text x="275" y="128" text-anchor="middle" font-size="11" class="soft">u32 match</text>
+  <rect class="bad" x="400" y="80" width="170" height="30" rx="6"/><text x="485" y="100" text-anchor="middle" font-size="13">yes → lane 1:1: netem 5 ms</text>
+  <rect class="edge" x="400" y="118" width="170" height="30" rx="6"/><text x="485" y="138" text-anchor="middle" font-size="13">no → lane 1:2: no delay</text>
+  <line x1="150" y1="114" x2="186" y2="114" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah4)"/>
+  <line x1="360" y1="108" x2="396" y2="96" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah4)"/>
+  <line x1="360" y1="120" x2="396" y2="132" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah4)"/>
+
+  <text x="30" y="190" font-size="13" font-weight="700">Coming IN from E1 (ingress):</text>
+  <rect class="node" x="30" y="202" width="120" height="44" rx="6"/><text x="90" y="222" text-anchor="middle" font-size="13">ingress ffff:</text><text x="90" y="238" text-anchor="middle" font-size="11" class="soft">can only filter</text>
+  <rect class="node" x="190" y="202" width="170" height="44" rx="6"/><text x="275" y="222" text-anchor="middle" font-size="13">filter: src = 10.26.110.10?</text><text x="275" y="238" text-anchor="middle" font-size="11" class="soft">→ mirred redirect</text>
+  <rect class="bad" x="400" y="202" width="170" height="44" rx="6"/><text x="485" y="222" text-anchor="middle" font-size="13">device ifbe110</text><text x="485" y="238" text-anchor="middle" font-size="11">netem 5 ms</text>
+  <line x1="150" y1="224" x2="186" y2="224" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah4)"/>
+  <line x1="360" y1="224" x2="396" y2="224" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah4)"/>
+  </g>
+  <rect class="edge" x="680" y="105" width="180" height="70" rx="10"/>
+  <text x="770" y="135" text-anchor="middle" font-weight="700">E1</text>
+  <text x="770" y="156" text-anchor="middle" font-size="12">10.26.110.10</text>
+  <line x1="595" y1="114" x2="680" y2="130" stroke="var(--soft)" stroke-width="2"/>
+  <line x1="680" y1="152" x2="595" y2="224" stroke="var(--soft)" stroke-width="2"/>
+  <text x="638" y="105" text-anchor="middle" font-size="12" class="soft">out</text>
+  <text x="650" y="205" text-anchor="middle" font-size="12" class="soft">in</text>
+</svg>
+<figcaption>The N2 setting on the E1 link: 5 ms each way, so 10 ms extra RTT. The same structure is built on e120, e130 and s40.</figcaption>
+</figure>
+
+<h3>The real commands (E1 link, profile N2)</h3>
+<pre><code><span class="c"># OUT: a 2-lane prio; by default ("priomap 1 1 1 …") everything uses the fast lane 1:2</span>
+tc qdisc add dev e110 root handle 1: prio bands 2 priomap 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+tc qdisc add dev e110 parent 1:1 handle 10: netem delay 5ms limit 100000      <span class="c"># the slow lane</span>
+tc filter add dev e110 parent 1: protocol ip prio 1 u32 match ip dst 10.26.110.10/32 flowid 1:1
+
+<span class="c"># IN: send packets from E1 to the IFB helper, which delays them</span>
+ip link add ifbe110 type ifb
+ip link set ifbe110 up
+tc qdisc add dev ifbe110 root handle 1: netem delay 5ms limit 100000
+tc qdisc add dev e110 handle ffff: ingress
+tc filter add dev e110 parent ffff: protocol ip prio 1 u32 match ip src 10.26.110.10/32 \
+   action mirred egress redirect dev ifbe110</code></pre>
+<p>(All of these run inside R2, through <code>ip netns exec mcdn26-r2</code>. See them all with <code>python3 scripts/lab.py shape plan</code>.)</p>
+
+<h3>Three design choices worth explaining</h3>
+<ol>
+  <li><b>Why filter by IP address instead of delaying the whole interface?</b> The <code>s40</code> link carries both the origin and the <b>DNS server</b>. We want the origin far away but DNS answers instant, so a slow DNS doesn't mix into our HTTP timings. Matching <code>10.26.40.10</code> only does exactly that. Using the same method on the edge links keeps the code identical everywhere, and non-IP packets such as ARP are never delayed.</li>
+  <li><b>Why <code>limit 100000</code>?</b> netem's waiting line holds 1,000 packets by default. With 100 ms delay and fast transfers, more than 1,000 packets can be waiting at once, and the extra ones would be <b>dropped</b>. A drop would look like network loss, which we don't want to test. 100,000 makes sure nothing is dropped.</li>
+  <li><b>Why only on R2?</b> All four server links end on R2, so one router holds the whole profile. R1's links and the transit link stay at zero delay.</li>
+</ol>
+
+<h3>Using it</h3>
+<pre><code>sudo python3 scripts/lab.py shape N2     <span class="c"># remove any old shaping, then apply N2</span>
+sudo python3 scripts/lab.py shape show   <span class="c"># show the profile plus every qdisc, filter and packet counter</span>
+sudo python3 scripts/lab.py shape none   <span class="c"># remove all delay</span>
+python3 scripts/lab.py shape plan        <span class="c"># print the commands for N1, N2 and N3 (changes nothing)</span></code></pre>
+<p>The applied profile is saved in <code>/run/minicdn26/shaping.json</code>. Each run saves <code>shaping-before.txt</code> and <code>shaping-after.txt</code>. Reading the counters in them shows the delay really touched the traffic: for example, <code>Sent 1392 bytes 15 pkt</code> on the <code>netem 10:</code> line.</p>
+
+<h3>Proof that the delay is right: the RTT check</h3>
+<p>Before every run, <code>check_rtts</code> in <code>experiment.py</code> pings every server from C1 six times, drops the first ping (it may include ARP, the "who has this IP?" lookup), and takes the median. It must be between 0.2 ms below and 1.5 ms (or 5%) above the expected value, otherwise <b>the run is stopped</b>. Real values from two of our runs:</p>
+<div class="tablewrap"><table>
+<tr><th>Target</th><th>N1 expected</th><th>N1 measured</th><th>N2 expected</th><th>N2 measured</th></tr>
+<tr><td>E1</td><td>2 ms</td><td>2.26 ms</td><td>10 ms</td><td>10.2 ms</td></tr>
+<tr><td>E2</td><td>6 ms</td><td>6.11 ms</td><td>20 ms</td><td>20.1 ms</td></tr>
+<tr><td>E3</td><td>10 ms</td><td>10.1 ms</td><td>40 ms</td><td>40.3 ms</td></tr>
+<tr><td>Origin</td><td>20 ms</td><td>20.1 ms</td><td>100 ms</td><td>100.0 ms</td></tr>
+<tr><td>DNS</td><td>0 ms</td><td>0.068 ms</td><td>0 ms</td><td>0.05 ms</td></tr>
+</table></div>
+<p>The DNS row proves that the origin filter on <code>s40</code> leaves DNS alone, even though both live on the same link.</p>
+
+<h3>The MISS path, the one people get wrong</h3>
+<p>A client → edge → origin trip crosses delayed links <b>three times in each direction</b>: the edge link (client to edge), then the edge link again and the origin link (edge to origin, through R2). For C3 under N1: client↔E3 RTT = 2 × 5 = 10 ms, E3↔origin RTT = 2 × (5 + 10) = 30 ms, total 40 ms, while going direct is 2 × 10 = 20 ms. This is why a MISS is slower than direct. It is a property of where the delay sits, not a bug.</p>
+
+<!-- ============================================================ -->
+<h2 id="m7"><span class="num">20</span>Unplugging E1 (failure injection)</h2>
+
+<p>In a <code>fail</code> run, E1 must "die" right after the 5,000th request finishes. The code is <code>FailureInjector</code> in <code>experiment.py</code>:</p>
+<ol class="steps">
+  <li>A background thread checks the three client record files (<code>c1.jsonl</code>, <code>c2.jsonl</code>, <code>c3.jsonl</code>) every 2 ms. Each finished request, successful or failed, adds one line. It only reads the new bytes each time, so checking stays cheap.</li>
+  <li>When the total reaches 5,000 lines, it runs <code>ip netns exec mcdn26-fabric ip link set pe1 down</code>: E1's switch port goes dark, like pulling its cable.</li>
+  <li>It saves the exact time and the count it saw in <code>failure-trigger.json</code>.</li>
+  <li>After the 10,000 requests, <code>restore_e1</code> switches <code>pe1</code> back up and waits for the DNS server's log to say E1 is "restored". In our runs that took about 1.8 s.</li>
+</ol>
+
+<div class="box tip"><span class="label">Why unplug the cable instead of stopping the container?</span>
+<ol style="margin:0">
+<li>Stopping a container and starting it again gives it a <b>new namespace with no cables</b>. The lab would need <code>down</code> and <code>up</code> in the middle of a run.</li>
+<li>A stopped web server makes the computer answer "connection refused" at once, so clients notice in under a millisecond. A cut cable gives <b>silence</b>: packets just disappear, and clients only find out when their timeout runs out. Silence is the harder and more realistic failure (a crashed machine, a broken link), and it is what our timeouts are designed for.</li>
+<li>The cache inside E1 survives, so after the replug E1 works again straight away.</li>
+</ol></div>
+
+<p>The <code>finally:</code> block in <code>experiment.py</code> always runs <code>ip link set pe1 up</code> again, even if a run crashes, so E1 is never left unplugged by accident. In a demo you do the same by hand:</p>
+<pre><code>sudo ip netns exec mcdn26-fabric ip link set pe1 down   <span class="c"># unplug E1</span>
+sudo ip netns exec mcdn26-c1 dig @10.26.40.53 cdn.lab.test A +short   <span class="c"># after ~5 s: 10.26.120.10 (E2)</span>
+sudo ip netns exec mcdn26-fabric ip link set pe1 up     <span class="c"># plug it back in</span></code></pre>
+
+<!-- ============================================================ -->
+<h2 id="m8"><span class="num">21</span>Packet captures</h2>
+
+<h3>The words</h3>
+<dl class="terms">
+  <dt>Packet capture</dt><dd>A recording of every packet that crossed an interface, with exact times. Like a CCTV camera on a cable.</dd>
+  <dt><code>tcpdump</code></dt><dd>The command-line tool that records packets.</dd>
+  <dt>pcap / pcapng</dt><dd>The file formats for captures. pcapng ("next generation") is the newer one that the course asks for. Wireshark opens both.</dd>
+  <dt>Wireshark / tshark</dt><dd>Wireshark is the window program that shows captures packet by packet and decodes DNS, TCP and HTTP for you. tshark is its command-line version; our <code>analyze.py crosscheck</code> uses it.</dd>
+  <dt>Snaplen (snapshot length)</dt><dd>How many bytes of each packet to keep. We keep the first <b>512 bytes</b>: enough for every header (IP, TCP, HTTP, DNS), but not the 64 KiB file bodies. Otherwise one run would make gigabytes of capture.</dd>
+  <dt>Display filter</dt><dd>A search expression in Wireshark, like <code>dns</code> or <code>http.response.code == 304</code>, that hides every packet except the matching ones.</dd>
+</dl>
+
+<h3>Where we record, and what each place sees</h3>
+<div class="tablewrap"><table>
+<tr><th>Capture point</th><th>File</th><th>It sees</th><th>It does not see</th></tr>
+<tr><td>R1, interface <code>t0</code> (transit link)</td><td><code>r1-t0.pcapng</code></td><td>Everything between the clients and the servers: DNS questions and answers, client↔edge HTTP with <code>X-Cache-Status</code>, client↔origin HTTP in direct runs</td><td>Edge↔origin traffic (it never reaches R1)</td></tr>
+<tr><td>R2, interface <code>s40</code> (service link)</td><td><code>r2-s40.pcapng</code></td><td>Every request that reaches the origin (edge→origin on a MISS), DNS traffic arriving at the DNS server, DNS health probes leaving for the edges</td><td>HITs (the origin isn't involved)</td></tr>
+</table></div>
+<p>Together, these two points prove the key claim: every MISS on <code>t0</code> has a matching origin request on <code>s40</code>, and a HIT has none.</p>
+
+<h3>How <code>experiment.py --capture</code> does it (class <code>Capture</code>)</h3>
+<ol>
+  <li>Starts <code>tcpdump -i t0 -n -Z root -s 512 -w …</code> inside R1 and the same for <code>s40</code> inside R2. <code>-n</code> = don't look up names; <code>-Z root</code> is needed on Fedora, whose tcpdump otherwise switches to a user that can't write into our folder.</li>
+  <li>Waits until tcpdump prints "listening on …", so no early packet is missed.</li>
+  <li>When the replay ends, stops tcpdump with Ctrl+C (SIGINT) so it closes the file properly and prints its counters.</li>
+  <li>Converts the file to pcapng with <code>editcap -F pcapng</code>, and saves the counters in <code>metadata.json</code>.</li>
+</ol>
+
+<h3>What our captures contain</h3>
+<div class="tablewrap"><table>
+<tr><th>Run</th><th>Files</th><th>Packets</th><th>Dropped</th></tr>
+<tr><td><code>cdn-z0.8-s42-c5-N1</code></td><td rowspan="3"><code>captures/&lt;run&gt;/r1-t0.pcapng</code> and <code>r2-s40.pcapng</code></td><td>51,649 on t0, 61,357 on s40 (20 MB + 26 MB)</td><td>0</td></tr>
+<tr><td><code>cdn-z0.8-s42-c20-N2</code></td><td>116,686 on t0, 136,081 on s40 (49 MB + 64 MB)</td><td>0</td></tr>
+<tr><td><code>cdn-z0.8-s42-c20-N3</code></td><td>203,178 on t0, 158,722 on s40 (85 MB + 65 MB)</td><td>0</td></tr>
+</table></div>
+<p>"0 packets dropped by kernel" matters: it means the recording is complete, so the counts below can be trusted.</p>
+<div class="box tip"><span class="label">Why so few packets?</span>
+10,000 files of 64 KiB would be about 450,000 normal-sized packets, yet the c5-N1 capture has only 51,649. On virtual cables, Linux doesn't cut data into 1,500-byte pieces. It passes much bigger chunks (up to 64 KiB) in one go, because nothing on the way needs small ones (this is called segmentation offload). tcpdump records those big chunks as single packets. Wireshark still decodes them normally. If you are asked, this is the reason.</div>
+
+<h3>The cross-check: captures vs logs</h3>
+<p><code>python3 scripts/analyze.py crosscheck</code> counts things in the captures with tshark and compares them with the logs. All three runs agree <b>exactly</b>:</p>
+<div class="tablewrap"><table>
+<tr><th>Run</th><th>HIT headers on t0</th><th>MISS headers on t0</th><th>GETs to origin on s40</th><th>Same as logs?</th></tr>
+<tr><td>c5-N1</td><td>4,828</td><td>5,172</td><td>5,172</td><td>yes</td></tr>
+<tr><td>c20-N2</td><td>5,354</td><td>4,646</td><td>4,646</td><td>yes</td></tr>
+<tr><td>c20-N3</td><td>5,216</td><td>4,784</td><td>4,784</td><td>yes</td></tr>
+</table></div>
+<p>It also confirms the DNS answers in the trace: 10.26.10.10 (C1) only ever got E1, C2 only E2, C3 only E3. The packets and the program logs tell the same story, so our numbers didn't come from a bug in our own logging.</p>
+
+<h3>Wireshark display filters you will use</h3>
+<div class="tablewrap"><table>
+<tr><th>To show</th><th>Filter</th></tr>
+<tr><td>All DNS</td><td><code>dns</code></td></tr>
+<tr><td>DNS answers with an address (look at the A record and TTL 5)</td><td><code>dns.flags.response == 1 &amp;&amp; dns.a</code></td></tr>
+<tr><td>Only C1's DNS traffic</td><td><code>dns &amp;&amp; ip.addr == 10.26.10.10</code></td></tr>
+<tr><td>TCP handshakes (connection starts)</td><td><code>tcp.flags.syn == 1</code></td></tr>
+<tr><td>Requests for one file</td><td><code>http.request.uri contains "obj-0007"</code></td></tr>
+<tr><td>Edge answers that were MISSes</td><td><code>http.response.line contains "X-Cache-Status: MISS"</code></td></tr>
+<tr><td>Requests that reached the origin (on the s40 capture)</td><td><code>http.request &amp;&amp; ip.dst == 10.26.40.10</code></td></tr>
+<tr><td>Follow one request end to end</td><td><code>http.request.line contains "c1-00042"</code> (its request ID)</td></tr>
+<tr><td>Revalidation: the conditional request and the 304</td><td><code>http.request.line contains "If-None-Match" || http.response.code == 304</code></td></tr>
+<tr><td>Failure: C1 knocking on E1's door with no answer</td><td><code>ip.dst == 10.26.110.10 &amp;&amp; tcp.flags.syn == 1</code> (repeated SYNs, no SYN-ACK)</td></tr>
+</table></div>
+<p>Tip: right-click a packet → <b>Follow → HTTP Stream</b> shows the whole request and response as text.</p>
+
+<!-- ============================================================ -->
+<h2 id="m9"><span class="num">22</span>What is left for you in Phase 7</h2>
+<p>The course needs <b>.pcapng evidence with annotated screenshots</b>. The captures we have cover DNS, handshakes, MISS/HIT and origin fetches. Two things are not in any capture yet: the <b>304 revalidation</b> and the <b>failover</b> (our fail runs ran without <code>--capture</code>). The easiest way to record both is to capture while the smoke check runs, because it does the 304 demo and the E1 unplug:</p>
+<pre><code>sudo bash scripts/reset_lab.sh                      <span class="c"># fresh lab, DNS running</span>
+sudo mkdir -p captures/demo
+sudo ip netns exec mcdn26-r1 tcpdump -i t0  -n -Z root -s 512 -w captures/demo/r1-t0.pcap &amp;
+sudo ip netns exec mcdn26-r2 tcpdump -i s40 -n -Z root -s 512 -w captures/demo/r2-s40.pcap &amp;
+sudo bash scripts/smoke_check.sh                    <span class="c"># MISS, HIT, 304, DNS per subnet, E1 unplug, SERVFAIL</span>
+sudo pkill tcpdump
+for f in captures/demo/*.pcap; do editcap -F pcapng "$f" "${f%.pcap}.pcapng"; done</code></pre>
+
+<p>Screenshots to take (one per required item from <code>docs/EXPERIMENTS.md</code>), each with arrows or boxes pointing at the IPs, ports, flags and headers:</p>
+<ol>
+  <li>A DNS query from 10.26.10.10 and its answer 10.26.110.10 with TTL 5. Then the same from C2 getting 10.26.120.10.</li>
+  <li>A TCP handshake (SYN, SYN-ACK, ACK) from C1 to E1 port 80, then the GET.</li>
+  <li>A MISS on <code>t0</code> next to its origin GET on <code>s40</code> (same request ID), then a HIT for the same file with no origin GET.</li>
+  <li>The <code>If-None-Match</code> request from the edge and the origin's <code>304 Not Modified</code>.</li>
+  <li>E1 unplugged: repeated SYNs to 10.26.110.10 with no reply, DNS now answering 10.26.120.10, and C1's next request succeeding from E2.</li>
+</ol>
+<p>Also: update the diagram in <code>docs/ARCHITECTURE.md</code> with the real interface names (<code>t0</code>, <code>c10</code>, <code>e110</code>, <code>s40</code>, the fabric and its bridges) and remove the "proposed and untested" line, and run the Phase 1 <code>up → verify → down</code> cycle a second time (the plan asks for two cycles).</p>
+
+<!-- ============================================================ -->
+<h2 id="m10"><span class="num">23</span>Your command cheat sheet</h2>
+<pre><code><span class="c"># Start everything fresh (containers, network, DNS) with a 50% cache</span>
+sudo bash scripts/reset_lab.sh
+sudo EDGE_CACHE=20 bash scripts/reset_lab.sh        <span class="c"># or a 20% cache</span>
+
+<span class="c"># Network life cycle by hand</span>
+docker compose up -d                                <span class="c"># containers first</span>
+sudo python3 scripts/lab.py up                      <span class="c"># build the network</span>
+sudo python3 scripts/lab.py verify                  <span class="c"># 53 checks, evidence in results/phase1-…</span>
+sudo python3 scripts/lab.py down                    <span class="c"># remove the network (containers keep running)</span>
+
+<span class="c"># Look around</span>
+sudo ip netns list                                  <span class="c"># should list 11 mcdn26-* names</span>
+sudo ip netns exec mcdn26-r1 ip -br addr            <span class="c"># R1's interfaces</span>
+sudo ip netns exec mcdn26-r2 ip route               <span class="c"># R2's routing table</span>
+sudo ip netns exec mcdn26-c1 traceroute -n -I 10.26.40.10
+sudo ip netns exec mcdn26-c1 ping -c 4 10.26.110.10
+
+<span class="c"># Delay</span>
+sudo python3 scripts/lab.py shape N3
+sudo ip netns exec mcdn26-c1 ping -c 4 10.26.40.10  <span class="c"># about 200 ms now</span>
+sudo python3 scripts/lab.py shape none
+
+<span class="c"># Stop everything</span>
+sudo bash scripts/stop_lab.sh</code></pre>
+
+<h3>When something goes wrong</h3>
+<div class="tablewrap"><table>
+<tr><th>Message</th><th>Meaning</th><th>Fix</th></tr>
+<tr><td>Saved topology exists</td><td>The network is already up</td><td><code>lab.py verify</code> to use it, or <code>down</code> then <code>up</code></td></tr>
+<tr><td>Expected one running c1 container</td><td>Containers are not started</td><td><code>docker compose up -d</code></td></tr>
+<tr><td>c1 already has interfaces</td><td>The container still has old cables</td><td><code>docker compose down</code> then <code>up -d</code>, or just <code>reset_lab.sh</code></td></tr>
+<tr><td>Containers restarted/recreated</td><td>A container got a new namespace</td><td><code>lab.py down</code> then <code>up</code></td></tr>
+<tr><td>Namespace collision</td><td>A leftover <code>mcdn26-*</code> namespace exists</td><td><code>lab.py down</code>; if no state is saved, look with <code>ip netns list</code></td></tr>
+<tr><td>RTT check failed (in a run)</td><td>Ping didn't match the profile</td><td><code>lab.py shape show</code>; often a busy laptop. Re-run with <code>--replace</code></td></tr>
+</table></div>
+
+<!-- ============================================================ -->
+<h2 id="m11"><span class="num">24</span>Questions you may be asked in the viva</h2>
+
+<details><summary>Why use network namespaces and not real virtual machines?</summary>
+<p>A namespace gives each node its own network stack (interfaces, addresses, routes) at almost no cost, so 11 nodes run on one laptop and start in seconds. VMs would need much more memory and time. For networking experiments, a separate network stack is all we need.</p></details>
+
+<details><summary>How do you know traffic really goes through both routers?</summary>
+<p>Two proofs in <code>verify</code>. Traceroute from C1 to the origin shows exactly 10.26.10.1 (R1), 10.26.254.2 (R2), 10.26.40.10. And the bypass test: with forwarding turned off on R1, or on R2, every client's ping to the origin fails. So no other path exists.</p></details>
+
+<details><summary>Why is <code>network_mode: none</code> needed?</summary>
+<p>Otherwise Docker connects every container to its own bridge with NAT, and containers could talk to each other directly, skipping R1 and R2. With <code>none</code>, the only interface a container gets is the one <code>lab.py</code> plugs in.</p></details>
+
+<details><summary>What is a veth pair and what is a bridge?</summary>
+<p>A veth pair is a virtual cable with two ends: a packet sent into one end comes out of the other. A bridge is a virtual switch that joins the cables of one subnet. We put the bridges in the <code>fabric</code> namespace and push the other cable ends into the machines.</p></details>
+
+<details><summary>Why does traceroute show 10.26.254.2 for R2 and not 10.26.40.1?</summary>
+<p>A router answers traceroute from the interface the packet <b>arrived</b> on. The packet came into R2 from the transit link, whose R2 address is 10.26.254.2.</p></details>
+
+<details><summary>Why do you need IFB? Why not just put netem on both sides?</summary>
+<p>Linux qdiscs can only delay packets that are leaving an interface. To delay packets arriving from E1 at R2, we redirect them to an IFB device and delay them as they "leave" the IFB. (Putting netem on the edge's own interface would also work, but then the delay would be spread over many namespaces. Our way keeps all delay on R2's four links.)</p></details>
+
+<details><summary>Why is DNS not delayed even though it shares a link with the origin?</summary>
+<p>The filters match the origin's IP address (10.26.40.10) only. Packets to and from 10.26.40.53 take the no-delay lane. The pre-run ping shows about 0.05 ms to DNS and 100 ms to the origin under N2.</p></details>
+
+<details><summary>Under N2, what RTT should C1 see to E1 and to the origin, and what did you measure?</summary>
+<p>Expected 2 × 5 = 10 ms and 2 × 50 = 100 ms. Measured 10.2 ms and 100.0 ms. Every run checks this before it starts and stops if it's off.</p></details>
+
+<details><summary>Why is a MISS slower than going directly to the origin?</summary>
+<p>Because the edge sits behind its own delayed link. A MISS crosses the edge link (client to edge), then the edge link again plus the origin link (edge to origin). Direct crosses only the origin link. For C3 under N1: 40 ms vs 20 ms.</p></details>
+
+<details><summary>How do you fail E1, and why that way?</summary>
+<p><code>ip link set pe1 down</code> in the fabric namespace, i.e. turning off E1's switch port. It acts like a cut cable: packets vanish silently and clients only notice through timeouts, like a real crash. Stopping the container would give an instant "connection refused" and would also replace its namespace, which breaks the lab.</p></details>
+
+<details><summary>How exactly is the failure triggered at request 5,000?</summary>
+<p>A thread counts lines in the three client record files every 2 ms. Every finished attempt, including failures, writes one line. When the total hits 5,000 it unplugs E1 and records the time. Other clients may already have a request in flight at that moment; we record this instead of hiding it.</p></details>
+
+<details><summary>Why snaplen 512?</summary>
+<p>512 bytes covers all the headers we analyse (IP, TCP, DNS, HTTP with X-Cache-Status and the request ID), but not the 64 KiB bodies. Full packets would make captures many times bigger and could cause drops. Our captures report 0 drops.</p></details>
+
+<details><summary>How do you know the captures agree with the logs?</summary>
+<p><code>analyze.py crosscheck</code> counts HIT/MISS headers on R1's transit link, GETs reaching the origin on s40, and the DNS answers per client, then compares them with the logs. In all three captured runs the numbers match exactly, e.g. c20-N2: 5,354 HIT, 4,646 MISS, 4,646 origin GETs.</p></details>
+
+<details><summary>What happens if <code>lab.py up</code> fails halfway?</summary>
+<p>It catches the error (or Ctrl+C) and immediately runs the clean-up for everything it had already made, using the saved state. It only deletes namespaces whose identity (device + inode) matches what it recorded, so it never removes anything that isn't ours.</p></details>
+<footer>Mini-CDN (Project 26), FAST-NUCES Karachi, Fall 2026. Team: Muhammad Ibrahim (24K-0649), Muhammad Hasnain Siddiqui (24K-0516), Obaid Ullah (24K-0793). All numbers come from our own 117 runs in <code>results/</code>.</footer>
+</div>
+</body>
+</html>

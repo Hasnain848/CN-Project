@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini-CDN notes for Muhammad Hasnain Siddiqui (24K-0516)</title>
+<style>
+:root {
+  --bg: #fbfaf7; --panel: #ffffff; --ink: #1f2328; --soft: #57606a; --line: #d8dee4;
+  --accent: #0b6bcb; --accent-bg: #e8f1fb;
+  --green: #1a7f37; --green-bg: #e9f6ec;
+  --amber: #9a6700; --amber-bg: #fff6dd;
+  --red: #b42318; --red-bg: #fdecea;
+  --purple: #6e40c9; --purple-bg: #f1ebfc;
+  --code-bg: #f3f2ee;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15171a; --panel: #1d2024; --ink: #e6e6e3; --soft: #a3a9b0; --line: #33383e;
+    --accent: #6cb6ff; --accent-bg: #17283b;
+    --green: #57c26b; --green-bg: #15291b;
+    --amber: #e3b341; --amber-bg: #2d2412;
+    --red: #ff7b72; --red-bg: #33191a;
+    --purple: #b392f0; --purple-bg: #241c35;
+    --code-bg: #24282d;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 17px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+}
+.wrap { max-width: 900px; margin: 0 auto; padding: 32px 22px 80px; }
+header.top { border-bottom: 2px solid var(--line); padding-bottom: 18px; margin-bottom: 26px; }
+header.top h1 { font-size: 2rem; line-height: 1.25; margin: 0 0 6px; }
+header.top p { margin: 4px 0; color: var(--soft); }
+.badge { display: inline-block; font-size: .8rem; font-weight: 600; padding: 2px 10px; border-radius: 99px;
+  background: var(--accent-bg); color: var(--accent); margin-right: 6px; }
+h2 { font-size: 1.55rem; margin: 56px 0 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+h2 .num { color: var(--accent); margin-right: 8px; }
+h3 { font-size: 1.2rem; margin: 30px 0 6px; }
+h4 { font-size: 1.02rem; margin: 20px 0 4px; }
+p { margin: 10px 0; }
+a { color: var(--accent); }
+ul, ol { padding-left: 24px; }
+li { margin: 4px 0; }
+code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: .88em;
+  background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px;
+  overflow-x: auto; font-size: .85rem; line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: inherit; }
+pre .c { color: var(--soft); }
+table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: .93rem; }
+th, td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: var(--code-bg); }
+.tablewrap { overflow-x: auto; }
+.box { border-radius: 10px; padding: 12px 16px; margin: 16px 0; border-left: 5px solid; }
+.box > :first-child { margin-top: 0; }
+.box > :last-child { margin-bottom: 0; }
+.box .label { font-weight: 700; display: block; margin-bottom: 2px; }
+.term { background: var(--accent-bg); border-color: var(--accent); }
+.ours { background: var(--green-bg); border-color: var(--green); }
+.tip { background: var(--amber-bg); border-color: var(--amber); }
+.warn { background: var(--red-bg); border-color: var(--red); }
+.analogy { background: var(--purple-bg); border-color: var(--purple); }
+dl.terms { margin: 10px 0; }
+dl.terms dt { font-weight: 700; margin-top: 10px; }
+dl.terms dd { margin: 2px 0 0 18px; }
+nav.toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 20px; }
+nav.toc h2 { border: 0; margin: 0 0 6px; padding: 0; font-size: 1.1rem; }
+nav.toc ol { margin: 0; columns: 2; column-gap: 28px; }
+nav.toc li { break-inside: avoid; }
+@media (max-width: 640px) { nav.toc ol { columns: 1; } body { font-size: 16px; } }
+figure { margin: 18px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+figure svg { width: 100%; height: auto; display: block; }
+figcaption { color: var(--soft); font-size: .9rem; margin-top: 6px; }
+svg text { fill: var(--ink); font-family: system-ui, sans-serif; }
+svg .soft { fill: var(--soft); }
+svg .node { fill: var(--panel); stroke: var(--ink); stroke-width: 1.5; }
+svg .client { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.5; }
+svg .router { fill: var(--amber-bg); stroke: var(--amber); stroke-width: 1.5; }
+svg .edge { fill: var(--green-bg); stroke: var(--green); stroke-width: 1.5; }
+svg .origin { fill: var(--purple-bg); stroke: var(--purple); stroke-width: 1.5; }
+svg .bad { fill: var(--red-bg); stroke: var(--red); stroke-width: 1.5; }
+svg .wire { stroke: var(--soft); stroke-width: 2; fill: none; }
+svg .arrow { stroke: var(--ink); stroke-width: 1.6; fill: none; marker-end: url(#ah); }
+svg .arrowg { stroke: var(--green); stroke-width: 1.6; fill: none; marker-end: url(#ahg); }
+svg .arrowr { stroke: var(--red); stroke-width: 1.6; fill: none; marker-end: url(#ahr); }
+svg .dash { stroke-dasharray: 5 4; }
+details { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; margin: 8px 0; }
+details summary { cursor: pointer; font-weight: 600; }
+details[open] summary { margin-bottom: 6px; }
+.steps { counter-reset: s; list-style: none; padding-left: 0; }
+.steps > li { counter-increment: s; position: relative; padding-left: 40px; margin: 12px 0; }
+.steps > li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 27px; height: 27px;
+  border-radius: 50%; background: var(--accent); color: var(--bg); font-weight: 700; font-size: .85rem;
+  display: flex; align-items: center; justify-content: center; }
+.part { margin-top: 70px; padding: 18px 20px; border-radius: 12px; background: var(--accent-bg); border: 1px solid var(--accent); }
+.part h2 { border: 0; margin: 0; padding: 0; }
+.part p { margin: 6px 0 0; }
+.small { font-size: .9rem; color: var(--soft); }
+footer { margin-top: 60px; color: var(--soft); font-size: .88rem; border-top: 1px solid var(--line); padding-top: 14px; }
+@media print { nav.toc { display: none; } h2 { break-after: avoid; } figure, table, .box { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <span class="badge">CS-3001 Computer Networks</span><span class="badge">Project 26 · Mini-CDN</span>
+  <h1>Mini-CDN: study notes for Muhammad Hasnain Siddiqui (24K-0516)</h1>
+  <p>Your role: <b>origin/edge caching and latency/offload analysis</b></p>
+  <p>Part 1 explains the theory from zero and is the same for all three of us. Part 2 is only about your part of the project: caching and the analysis.</p>
+</header>
+<nav class="toc"><h2>Contents</h2><ol><li><a href="#t1">The problem a CDN solves</a></li><li><a href="#t2">Computer network basics</a></li><li><a href="#t3">A fake network inside Linux</a></li><li><a href="#t4">Our network map</a></li><li><a href="#t5">HTTP</a></li><li><a href="#t6">Caching</a></li><li><a href="#t7">DNS</a></li><li><a href="#t8">Health checks and failover</a></li><li><a href="#t9">The workload (Zipf)</a></li><li><a href="#t10">Experiments and measurements</a></li><li><a href="#t11">The life of one request</a></li><li><a href="#t12">What we found</a></li><li><a href="#t13">Files, owners and word list</a></li><li><a href="#m1">Your job</a></li><li><a href="#m2">The catalogue</a></li><li><a href="#m3">The origin server</a></li><li><a href="#m4">The edge cache</a></li><li><a href="#m5">MISS, HIT, revalidation</a></li><li><a href="#m6">nginx in locked-down containers</a></li><li><a href="#m7">Caches grow past their budget</a></li><li><a href="#m8">The analysis script</a></li><li><a href="#m9">Results: hit ratio and offload</a></li><li><a href="#m10">Results: response time</a></li><li><a href="#m11">Phase 7 to-do</a></li><li><a href="#m12">Cheat sheet</a></li><li><a href="#m13">Viva questions</a></li></ol></nav>
+<div class="box tip"><span class="label">How to read these notes</span>
+Read Part 1 in order: every word is explained before it is used. Blue boxes define a word, green boxes say how our project does it, purple boxes give an everyday example, amber boxes are tips and red boxes are warnings. The commands in grey boxes are real and can be copied. Commands that start with <code>sudo</code> need the lab laptop.</div>
+<div class="part" id="part1">
+  <h2>Part 1 · The theory</h2>
+  <p>All three of us get this part. It starts from zero and explains every term the project uses. Section 11 then joins the terms up, by following one request from start to finish.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="t1"><span class="num">1</span>The problem a CDN solves</h2>
+
+<p>Imagine a website whose computer sits in America. A student in Karachi opens the site. Every picture and file has to travel from America to Karachi and back. That trip takes time, maybe 200 milliseconds (ms) or more. If a million people open the site at once, that one computer in America must answer all of them, and it can slow down or crash.</p>
+
+<p>A <b>CDN</b> fixes both problems. CDN means <b>Content Delivery Network</b>. A CDN puts extra computers, called <b>edge servers</b>, in many cities. Each edge server keeps copies of popular files. The student in Karachi gets the file from an edge server in Karachi, which is close and fast. The main computer in America, called the <b>origin</b>, now only has to answer when an edge does not have a file yet.</p>
+
+<div class="box analogy"><span class="label">Everyday example</span>
+A company makes biscuits in one big factory (the <b>origin</b>). It also has small shops in every city (the <b>edges</b>). A shop keeps the popular biscuits on its shelves (its <b>cache</b>). If you ask a shop for a biscuit it has, you get it at once (a <b>HIT</b>). If it doesn't have it, the shop orders it from the factory, gives it to you and keeps one on the shelf for the next customer (a <b>MISS</b>). Shelves are small, so the shop throws out the biscuits nobody buys (<b>eviction</b>). A help desk (<b>DNS</b>) tells each customer which shop to go to. If a shop burns down, the help desk sends its customers to another shop (<b>failover</b>).</div>
+
+<p>A CDN gives three benefits. Our project measures all three:</p>
+<ol>
+  <li><b>Lower delay (latency):</b> users get files from a nearby edge.</li>
+  <li><b>Less work for the origin (offload):</b> the edges answer most requests.</li>
+  <li><b>Availability:</b> if one edge dies, users are moved to another one.</li>
+</ol>
+
+<div class="box ours"><span class="label">In our project</span>
+We build a small CDN on one laptop: <b>3 client groups</b> (C1, C2, C3), <b>3 edge caches</b> (E1, E2, E3), <b>1 origin</b>, <b>1 DNS server</b> and <b>2 routers</b> (R1, R2). Nothing goes to the real internet. We make the network slow on purpose to copy real distances, send 10,000 requests and measure what happens. The course calls this "Project 26: Mini-CDN".</div>
+
+<!-- ============================================================ -->
+<h2 id="t2"><span class="num">2</span>Computer network basics</h2>
+
+<h3>Packets</h3>
+<p>Computers don't send a file in one piece. They cut it into small pieces called <b>packets</b>, usually up to about 1,500 bytes each. Each packet carries a label with where it comes from and where it is going, like an envelope. Our files are 64 KiB (65,536 bytes), so on a real network one file travels as about 45 packets.</p>
+
+<h3>IP address</h3>
+<div class="box term"><span class="label">IP address</span>
+A number that names one network connection of a computer, like a house address. IPv4 addresses are written as four numbers from 0 to 255 with dots, for example <code>10.26.10.10</code>.</div>
+<p>Addresses that start with <code>10.</code> are <b>private</b>: they are for labs and home networks and never appear on the internet. We use <code>10.26.x.x</code> (26 for Project 26).</p>
+
+<h3>Subnet and the "/24"</h3>
+<div class="box term"><span class="label">Subnet (network)</span>
+A group of addresses that sit on the same local network and can talk to each other directly, without a router. The number after the slash tells you how many of the 32 bits of the address are the network part.</div>
+<ul>
+  <li><code>10.26.10.10/24</code> means the first 24 bits (the first three numbers, <code>10.26.10</code>) are the network. The last number names the computer. So this subnet holds <code>10.26.10.0</code> to <code>10.26.10.255</code>: 256 addresses.</li>
+  <li>The first address (<code>.0</code>) names the network itself and the last (<code>.255</code>) is the <b>broadcast</b> address ("everyone on this network"). Neither can be given to a computer. That leaves 254 usable addresses.</li>
+  <li><code>/30</code> means 30 network bits and only 2 bits for computers: 4 addresses, 2 usable. That is exactly enough for a cable between two routers. Our router-to-router link is <code>10.26.254.0/30</code>: R1 is <code>.1</code> and R2 is <code>.2</code>.</li>
+</ul>
+
+<h3>Interface</h3>
+<div class="box term"><span class="label">Interface</span>
+One network "socket" of a computer, where a cable plugs in. A laptop may have Wi-Fi and Ethernet: two interfaces, each with its own IP address. In Linux they have names like <code>eth0</code>. A router has many interfaces, one for each network it joins.</div>
+
+<h3>Switch (bridge) and router</h3>
+<dl class="terms">
+  <dt>Switch, called a <i>bridge</i> in Linux</dt>
+  <dd>Connects computers of the <b>same</b> subnet. It looks at hardware addresses (MAC addresses) and passes the packet to the right port. It does not look at IP addresses.</dd>
+  <dt>Router</dt>
+  <dd>Connects <b>different</b> subnets. It reads the destination IP address on each packet and decides which interface to send it out of. This is called <b>forwarding</b>. A normal computer throws away packets that aren't addressed to it; a router passes them on. In Linux, a setting called <code>ip_forward</code> turns a computer into a router.</dd>
+  <dt>Routing table</dt>
+  <dd>The router's list of rules: "to reach network X, send the packet to neighbour Y through interface Z". Routes we type in by hand are called <b>static routes</b>.</dd>
+  <dt>Default gateway</dt>
+  <dd>The router a computer sends a packet to when the destination is not on its own subnet. "If you don't know where it goes, give it to the gateway." C1's gateway is <code>10.26.10.1</code>, which is R1.</dd>
+  <dt>Hop</dt>
+  <dd>One router on the way. <code>traceroute</code> is a tool that lists the hops a packet crosses.</dd>
+</dl>
+
+<h3>Layers: who does what</h3>
+<p>Networking is split into layers. Each layer does one job and relies on the layer below it. We use the simple four-layer <b>TCP/IP model</b>:</p>
+<div class="tablewrap"><table>
+<tr><th>Layer</th><th>Its job</th><th>What it uses</th><th>In our project</th></tr>
+<tr><td>4. Application</td><td>What the program wants, e.g. "give me this file"</td><td>HTTP, DNS</td><td>nginx, our DNS server, our client</td></tr>
+<tr><td>3. Transport</td><td>Moves data between two <b>programs</b> (not just computers)</td><td>TCP, UDP, port numbers</td><td>HTTP on TCP port 80, DNS on UDP/TCP port 53</td></tr>
+<tr><td>2. Internet (network)</td><td>Moves packets across routers to the right <b>computer</b></td><td>IP addresses, routers</td><td>R1, R2, our 8 subnets</td></tr>
+<tr><td>1. Link</td><td>Moves bits over one cable or one local network</td><td>Ethernet, MAC addresses, switches</td><td>veth pairs and bridges</td></tr>
+</table></div>
+<p class="small">Many books use the 7-layer <b>OSI model</b> instead. There, Application is layer 7, Transport is layer 4, Internet ("Network") is layer 3 and Link is layers 1–2. So people often say "a layer-3 device" for a router and "a layer-2 device" for a switch.</p>
+
+<h3>Ports, TCP and UDP</h3>
+<dl class="terms">
+  <dt>Port</dt>
+  <dd>A number (0 to 65535) that names a program on a computer. The IP address picks the building; the port picks the flat. Web servers listen on port <b>80</b> (HTTP). DNS servers listen on port <b>53</b>.</dd>
+  <dt>TCP (Transmission Control Protocol)</dt>
+  <dd>A reliable connection. Before sending data, the two sides do a <b>three-way handshake</b>: <code>SYN</code> ("can we talk?"), <code>SYN-ACK</code> ("yes, can we?"), <code>ACK</code> ("yes"). After that, TCP numbers every byte, resends lost packets and delivers everything in order. HTTP uses TCP.</dd>
+  <dt>UDP (User Datagram Protocol)</dt>
+  <dd>No connection and no resending. Just send one packet and hope. Fast and simple. Most DNS questions use UDP because a question and its answer each fit in one packet.</dd>
+  <dt>Keep-alive (connection reuse)</dt>
+  <dd>The handshake costs one round trip. So instead of opening a new TCP connection for every file, a client keeps one connection open and sends many requests over it. Our clients do this.</dd>
+</dl>
+
+<h3>Latency, RTT and percentiles</h3>
+<dl class="terms">
+  <dt>Latency (delay)</dt>
+  <dd>How long something takes. We measure in milliseconds: 1 ms = 1/1000 of a second.</dd>
+  <dt>One-way delay</dt>
+  <dd>Time for a packet to go from A to B.</dd>
+  <dt>RTT (round-trip time)</dt>
+  <dd>Time to go from A to B <b>and back</b>. If each direction takes 5 ms, the RTT is 10 ms. <code>ping</code> measures RTT.</dd>
+  <dt>Response time</dt>
+  <dd>For us: from the moment the client starts an HTTP request until it has received the whole file.</dd>
+  <dt>p50 and p95 (percentiles)</dt>
+  <dd>Sort all response times from fastest to slowest. <b>p50</b> (the <b>median</b>) is the one in the middle: half the requests were faster. <b>p95</b> is the one at 95%: only 5% of requests were slower. p50 tells you the "normal" experience; p95 tells you how bad the slow cases are.</dd>
+</dl>
+
+<!-- ============================================================ -->
+<h2 id="t3"><span class="num">3</span>Building a fake network inside one Linux computer</h2>
+
+<p>We don't have 11 real computers and 2 real routers. Linux lets us fake all of them on one laptop. These are the tools:</p>
+
+<dl class="terms">
+  <dt>Network namespace</dt>
+  <dd>A separate copy of the Linux network: its own interfaces, IP addresses, routing table and firewall. A program inside a namespace thinks it is alone on its own computer. We make one namespace for every node (C1, R1, E1, …). Their names start with <code>mcdn26-</code>, e.g. <code>mcdn26-c1</code>.</dd>
+  <dt>veth pair (virtual Ethernet)</dt>
+  <dd>A virtual cable with a plug at each end. Whatever goes in one end comes out of the other. You can put the two ends in different namespaces, which connects them.</dd>
+  <dt>Linux bridge</dt>
+  <dd>A virtual switch. You plug veth ends into it.</dd>
+  <dt>Container (Docker)</dt>
+  <dd>A program packed with everything it needs (its own files and libraries), running isolated from the rest of the computer. It is lighter than a virtual machine. Every container gets its own network namespace. <b>Docker Compose</b> starts many containers from one file, <code>compose.yaml</code>.</dd>
+  <dt><code>network_mode: none</code></dt>
+  <dd>Normally Docker connects containers through its own hidden network. That would let traffic skip our routers. So we tell Docker: "give the container no network at all", and our script plugs in our own virtual cables afterwards.</dd>
+  <dt><code>ip netns exec mcdn26-c1 &lt;command&gt;</code></dt>
+  <dd>Runs a command <b>as if it were on C1</b>. For example <code>sudo ip netns exec mcdn26-c1 ping 10.26.40.10</code> pings the origin from C1.</dd>
+</dl>
+
+<div class="box analogy"><span class="label">Everyday example</span>
+A namespace is a room with no windows. A veth pair is a cable through the wall between two rooms. A bridge is a power strip in the corridor where many cables plug in. A router room has cables to several corridors and passes notes between them.</div>
+
+<!-- ============================================================ -->
+<h2 id="t4"><span class="num">4</span>Our network map (topology)</h2>
+
+<p>The word <b>topology</b> means "the map of what is connected to what". Here is ours:</p>
+
+<figure>
+<svg viewBox="0 0 900 430" role="img" aria-label="Network map: C1, C2 and C3 connect to router R1. R1 connects to router R2 over a transit link. R2 connects to E1, E2, E3, and to a service network holding the origin and DNS.">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+  </defs>
+  <!-- wires -->
+  <line class="wire" x1="190" y1="75" x2="320" y2="200"/>
+  <line class="wire" x1="190" y1="215" x2="320" y2="215"/>
+  <line class="wire" x1="190" y1="355" x2="320" y2="230"/>
+  <line class="wire" x1="400" y1="215" x2="520" y2="215"/>
+  <line class="wire" x1="600" y1="200" x2="700" y2="55"/>
+  <line class="wire" x1="600" y1="207" x2="700" y2="145"/>
+  <line class="wire" x1="600" y1="222" x2="700" y2="235"/>
+  <line class="wire" x1="600" y1="230" x2="650" y2="345"/>
+  <line class="wire" x1="650" y1="345" x2="700" y2="325"/>
+  <line class="wire" x1="650" y1="345" x2="700" y2="395"/>
+  <!-- clients -->
+  <rect class="client" x="20" y="45" width="170" height="60" rx="8"/>
+  <text x="105" y="70" text-anchor="middle" font-weight="700">C1 (clients)</text>
+  <text x="105" y="92" text-anchor="middle" font-size="13">10.26.10.10/24</text>
+  <rect class="client" x="20" y="185" width="170" height="60" rx="8"/>
+  <text x="105" y="210" text-anchor="middle" font-weight="700">C2 (clients)</text>
+  <text x="105" y="232" text-anchor="middle" font-size="13">10.26.20.10/24</text>
+  <rect class="client" x="20" y="325" width="170" height="60" rx="8"/>
+  <text x="105" y="350" text-anchor="middle" font-weight="700">C3 (clients)</text>
+  <text x="105" y="372" text-anchor="middle" font-size="13">10.26.30.10/24</text>
+  <!-- routers -->
+  <circle class="router" cx="360" cy="215" r="40"/>
+  <text x="360" y="211" text-anchor="middle" font-weight="700">R1</text>
+  <text x="360" y="230" text-anchor="middle" font-size="12">client router</text>
+  <circle class="router" cx="560" cy="215" r="40"/>
+  <text x="560" y="211" text-anchor="middle" font-weight="700">R2</text>
+  <text x="560" y="230" text-anchor="middle" font-size="12">server router</text>
+  <text x="460" y="200" text-anchor="middle" font-size="12">transit link</text>
+  <text x="460" y="240" text-anchor="middle" font-size="12">10.26.254.0/30</text>
+  <text x="240" y="125" font-size="12" class="soft">.10.1</text>
+  <text x="225" y="208" font-size="12" class="soft">.20.1</text>
+  <text x="240" y="315" font-size="12" class="soft">.30.1</text>
+  <!-- edges -->
+  <rect class="edge" x="700" y="25" width="180" height="60" rx="8"/>
+  <text x="790" y="50" text-anchor="middle" font-weight="700">E1 (edge cache)</text>
+  <text x="790" y="72" text-anchor="middle" font-size="13">10.26.110.10/24</text>
+  <rect class="edge" x="700" y="115" width="180" height="60" rx="8"/>
+  <text x="790" y="140" text-anchor="middle" font-weight="700">E2 (edge cache)</text>
+  <text x="790" y="162" text-anchor="middle" font-size="13">10.26.120.10/24</text>
+  <rect class="edge" x="700" y="205" width="180" height="60" rx="8"/>
+  <text x="790" y="230" text-anchor="middle" font-weight="700">E3 (edge cache)</text>
+  <text x="790" y="252" text-anchor="middle" font-size="13">10.26.130.10/24</text>
+  <!-- service lan -->
+  <rect x="640" y="335" width="20" height="20" rx="3" class="node"/>
+  <text x="600" y="380" font-size="12" class="soft">service LAN</text>
+  <text x="600" y="396" font-size="12" class="soft">10.26.40.0/24</text>
+  <rect class="origin" x="700" y="295" width="180" height="60" rx="8"/>
+  <text x="790" y="320" text-anchor="middle" font-weight="700">Origin</text>
+  <text x="790" y="342" text-anchor="middle" font-size="13">10.26.40.10/24</text>
+  <rect class="origin" x="700" y="365" width="180" height="60" rx="8"/>
+  <text x="790" y="390" text-anchor="middle" font-weight="700">DNS server</text>
+  <text x="790" y="412" text-anchor="middle" font-size="13">10.26.40.53/24</text>
+</svg>
+<figcaption>Our network. Blue = clients, amber = routers, green = edge caches, purple = origin and DNS. The origin and the DNS server share one subnet (the "service LAN").</figcaption>
+</figure>
+
+<ul>
+  <li>There are <b>8 subnets</b>: one per client group (3), one per edge (3), one shared by the origin and DNS (1), and the small transit link between the routers (1).</li>
+  <li><b>R1</b> is on the client side. <b>R2</b> is on the server side.</li>
+  <li>Every packet from a client to any server crosses <b>both routers</b>. This is a course requirement (at least two routers and three subnets), and we check it with tests.</li>
+  <li>When an edge fetches a file from the origin, that traffic only crosses <b>R2</b>.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="t5"><span class="num">5</span>HTTP: how files are asked for</h2>
+
+<div class="box term"><span class="label">HTTP (HyperText Transfer Protocol)</span>
+The language web browsers and web servers speak. The client sends a <b>request</b>, the server sends back a <b>response</b>. It is plain text on top of TCP. We use version HTTP/1.1.</div>
+
+<p>A request from our client looks like this:</p>
+<pre><code>GET /objects/obj-0007 HTTP/1.1          <span class="c">← method, path, version</span>
+Host: cdn.lab.test                      <span class="c">← which website</span>
+X-Request-ID: cdn-z0.8-s42-c20-N1-c1-00042   <span class="c">← our own label for this request</span>
+Connection: keep-alive</code></pre>
+
+<p>And the response from an edge:</p>
+<pre><code>HTTP/1.1 200 OK                         <span class="c">← status code: success</span>
+Content-Length: 65536                   <span class="c">← the body is 64 KiB</span>
+ETag: "6740a1b2-10000"                  <span class="c">← a fingerprint of this file version</span>
+Cache-Control: public, max-age=86400    <span class="c">← "you may cache this for 1 day"</span>
+X-Cache-Status: HIT                     <span class="c">← did the edge have it? (we added this header)</span>
+X-Edge-ID: e1                           <span class="c">← which edge answered (we added this too)</span>
+
+...65,536 bytes of the file...</code></pre>
+
+<dl class="terms">
+  <dt>Method</dt><dd>What you want to do. <code>GET</code> = "give me this". We only use GET.</dd>
+  <dt>Header</dt><dd>A line of extra information, <code>Name: value</code>. Headers starting with <code>X-</code> are custom ones.</dd>
+  <dt>Body</dt><dd>The actual content (our file).</dd>
+  <dt>Status codes</dt><dd><code>200 OK</code> = here it is. <code>304 Not Modified</code> = "the copy you have is still correct, I won't send it again". <code>404</code> = not found. <code>5xx</code> = server error.</dd>
+  <dt>Web server</dt><dd>A program that answers HTTP requests. We use <b>nginx</b> (said "engine-x"), a very common, fast web server.</dd>
+</dl>
+
+<!-- ============================================================ -->
+<h2 id="t6"><span class="num">6</span>Caching</h2>
+
+<div class="box term"><span class="label">Cache</span>
+A small, fast store that keeps copies of things you asked for recently, so the next time you don't have to fetch them from far away. Your browser has one. Each of our edges has one.</div>
+
+<dl class="terms">
+  <dt>Origin server</dt><dd>The server that owns the real files. Ours holds 1,000 files.</dd>
+  <dt>Reverse proxy</dt><dd>A server that sits in front of another server. The client talks to the proxy; the proxy talks to the real server for it. Our edges are reverse proxies in front of the origin, with a cache inside.</dd>
+  <dt>HIT</dt><dd>The edge has the file in its cache and answers at once. The origin is not contacted.</dd>
+  <dt>MISS</dt><dd>The edge does not have it. It fetches it from the origin, sends it to the client and stores a copy.</dd>
+  <dt>Hit ratio</dt><dd>HITs ÷ all answered requests. 70% means 7 of every 10 requests were served from the cache. Higher is better.</dd>
+  <dt>Cache key</dt><dd>The name the cache files a copy under. Ours is the path (<code>$uri</code>), e.g. <code>/objects/obj-0007</code>. Two requests for the same path find the same copy.</dd>
+  <dt>Capacity (cache size)</dt><dd>How much the cache can hold. We test 5%, 20% and 50% of the catalogue: room for about 50, 200 or 500 of the 1,000 files.</dd>
+  <dt>Eviction</dt><dd>When the cache is full, something must be thrown out to make room. nginx throws out the file that was used <b>least recently</b> (this rule is called <b>LRU</b>, least recently used).</dd>
+  <dt>Cold cache / warm cache</dt><dd>Cold = empty, at the start of each of our runs. It warms up as files are requested. The first request for each file is always a MISS.</dd>
+  <dt>Freshness, <code>Cache-Control: max-age</code></dt><dd>The origin says how long a copy stays valid. <code>max-age=86400</code> = 86,400 seconds = 1 day. Before that time the copy is <b>fresh</b>; after it, it is <b>stale</b> (expired).</dd>
+  <dt>ETag and revalidation</dt><dd>An <b>ETag</b> is a fingerprint of one version of a file. When a cached copy goes stale, the edge doesn't have to download it again. It asks the origin: "I have the version with ETag X; has it changed?" (header <code>If-None-Match: X</code>). If not, the origin answers <code>304 Not Modified</code> with no body, which is cheap. This is called <b>revalidation</b>. nginx then reports <code>REVALIDATED</code>.</dd>
+  <dt>Origin offload</dt><dd>How much work the CDN took away from the origin: (requests the origin would get without a CDN − requests it gets with the CDN) ÷ the first number.</dd>
+</dl>
+
+<div class="box ours"><span class="label">In our project</span>
+The origin says files stay fresh for 1 day, which is far longer than any run, so in the experiments every answer is either a HIT or a MISS. A second copy of the files under <code>/short/objects/</code> expires after only 5 seconds; we use it only to show revalidation (the 304) in the demo. Each edge has its <b>own</b> cache: E1 and E2 do not share copies.</div>
+
+<!-- ============================================================ -->
+<h2 id="t7"><span class="num">7</span>DNS: turning names into addresses</h2>
+
+<div class="box term"><span class="label">DNS (Domain Name System)</span>
+The internet's phone book. People use names like <code>cdn.lab.test</code>; computers need IP addresses. A client asks a DNS server "what is the address of this name?" and gets an answer.</div>
+
+<dl class="terms">
+  <dt>Domain name</dt><dd>A readable name, e.g. <code>cdn.lab.test</code>. (<code>.test</code> is reserved for testing and never exists on the real internet.)</dd>
+  <dt>A record</dt><dd>An answer that gives an IPv4 address for a name. (AAAA records give IPv6 addresses; we don't use IPv6.)</dd>
+  <dt>Authoritative server</dt><dd>The DNS server that owns the answers for a name. Ours is authoritative for <code>cdn.lab.test</code> only.</dd>
+  <dt>TTL (time to live)</dt><dd>How many seconds the client may remember (cache) an answer before asking again. Ours is <b>5 seconds</b>. Short TTL = changes reach clients quickly, but more DNS questions.</dd>
+  <dt>Response codes (rcode)</dt><dd><code>NOERROR</code> = here is the answer. <code>SERVFAIL</code> = "server failure": we use it when no edge is healthy. <code>REFUSED</code> = "I won't answer you": we use it for clients from unknown subnets or names we don't own.</dd>
+  <dt><code>dig</code></dt><dd>A command-line tool that asks a DNS question and prints the answer. Example: <code>dig @10.26.40.53 cdn.lab.test A</code>.</dd>
+</dl>
+
+<h3>How a CDN uses DNS to pick an edge</h3>
+<p>This is the clever part. Every client asks for the <b>same name</b>, <code>cdn.lab.test</code>. But our DNS server looks at <b>who is asking</b> (the source IP address of the question) and gives different clients different answers:</p>
+<div class="tablewrap"><table>
+<tr><th>Question comes from subnet</th><th>Preferred edge</th><th>If that edge is down, try next</th></tr>
+<tr><td>10.26.10.0/24 (C1)</td><td>E1 (10.26.110.10)</td><td>E2, then E3</td></tr>
+<tr><td>10.26.20.0/24 (C2)</td><td>E2 (10.26.120.10)</td><td>E3, then E1</td></tr>
+<tr><td>10.26.30.0/24 (C3)</td><td>E3 (10.26.130.10)</td><td>E1, then E2</td></tr>
+</table></div>
+<p>This is called <b>request routing</b>. The order "E1 → E2 → E3 → back to E1" goes round in a circle, so it is called <b>cyclic fallback</b>. Real CDNs pick the nearest edge in a similar way. Ours uses a fixed table (a <b>policy</b>), not live measurement.</p>
+
+<div class="box tip"><span class="label">Why clients ask our DNS server directly</span>
+Normally a computer asks a local "resolver", which then asks the real server for it. Then the real server would see the resolver's address, not the client's, and couldn't tell C1 from C2. So our clients send their questions straight to <code>10.26.40.53</code>.</div>
+
+<!-- ============================================================ -->
+<h2 id="t8"><span class="num">8</span>Health checks and failover</h2>
+
+<dl class="terms">
+  <dt>Health check (probe)</dt><dd>The DNS server keeps asking each edge "are you alive?" by fetching the small page <code>/healthz</code>. A working edge answers <code>200 ok</code>.</dd>
+  <dt>Our rules</dt><dd>Probe every edge every <b>1 second</b>. Wait at most <b>500 ms</b> for an answer. After <b>3 failures in a row</b>, mark the edge unhealthy (<b>excluded</b>). After <b>2 successes in a row</b>, mark it healthy again (<b>restored</b>).</dd>
+  <dt>Why not react to a single failure?</dt><dd>One lost packet shouldn't make us drop a good edge. Waiting for 3 failures avoids "flapping" (going up and down all the time). The cost is that we notice a real failure a few seconds late.</dd>
+  <dt>Failover</dt><dd>Moving users away from a broken server to a working one. For us: once E1 is excluded, the DNS server answers C1 with E2.</dd>
+  <dt>Timeout</dt><dd>The longest we wait before giving up. Our clients wait at most <b>1 s</b> to connect and <b>3 s</b> in total for one request.</dd>
+</dl>
+
+<div class="box warn"><span class="label">An important limit of DNS-based failover</span>
+DNS only changes <b>future</b> answers. A client that already has an answer keeps using it until its TTL runs out, and an open TCP connection keeps going to the old edge. So after an edge dies, its clients suffer for a few seconds. Section 11 shows exactly how many.</div>
+
+<!-- ============================================================ -->
+<h2 id="t9"><span class="num">9</span>The workload: which files get asked for</h2>
+
+<dl class="terms">
+  <dt>Workload</dt><dd>The list of requests we send during a test.</dd>
+  <dt>Catalogue</dt><dd>Our 1,000 files, <code>obj-0001</code> to <code>obj-1000</code>, each exactly 64 KiB. Their content is made from a fixed random seed, and we store a <b>SHA-256 hash</b> (a fingerprint) of each, so we can check every downloaded file is exactly right.</dd>
+  <dt>Zipf distribution</dt><dd>In real life a few files are very popular and most are rarely asked for (think of viral videos). Zipf's law models this. Rank the files 1 to 1,000 by popularity. The chance of asking for the file at rank <i>i</i> is proportional to 1 / <i>i</i><sup><i>s</i></sup>. The exact formula is P(<i>i</i>) = <i>i</i><sup>−<i>s</i></sup> ÷ (1<sup>−<i>s</i></sup> + 2<sup>−<i>s</i></sup> + … + 1000<sup>−<i>s</i></sup>).</dd>
+  <dt>Skew (<i>s</i>)</dt><dd>How strongly popularity is concentrated. Bigger <i>s</i> = the top files get a bigger share. We test 0.6, 0.8 and 1.0.</dd>
+  <dt>Seed</dt><dd>The starting number for a random-number generator. The same seed always gives the same "random" list. That makes our tests <b>repeatable</b> (deterministic). We use seeds 42, 137 and 2026, one per repetition.</dd>
+  <dt>Schedule</dt><dd>The exact, saved list of 10,000 requests for one seed and skew: C1 gets 3,334 of them, C2 and C3 get 3,333 each.</dd>
+</dl>
+
+<p>How much of all traffic goes to the most popular files (we computed this from the formula):</p>
+<div class="tablewrap"><table>
+<tr><th>Skew</th><th>Top 1 file</th><th>Top 10 files</th><th>Top 50 (fits a 5% cache)</th><th>Top 200 (20%)</th><th>Top 500 (50%)</th></tr>
+<tr><td>0.6</td><td>2.7%</td><td>11.8%</td><td>26.7%</td><td>50.1%</td><td>74.5%</td></tr>
+<tr><td>0.8</td><td>6.5%</td><td>23.0%</td><td>42.1%</td><td>64.6%</td><td>83.4%</td></tr>
+<tr><td>1.0</td><td>13.4%</td><td>39.1%</td><td>60.1%</td><td>78.5%</td><td>90.7%</td></tr>
+</table></div>
+<p>So a small cache that holds only the top 50 files could still answer 42% of requests at skew 0.8. That is the whole reason caching works.</p>
+
+<!-- ============================================================ -->
+<h2 id="t10"><span class="num">10</span>Experiments: making distance and measuring</h2>
+
+<h3>Faking distance with delay</h3>
+<p>On one laptop, packets arrive almost instantly. To copy real distances, we add delay on purpose with a Linux tool called <b>tc netem</b> ("traffic control, network emulator"). We add it on R2, on the link to each server:</p>
+<div class="tablewrap"><table>
+<tr><th>Profile</th><th>E1 link</th><th>E2 link</th><th>E3 link</th><th>Origin link</th><th>Meaning</th></tr>
+<tr><td>N1</td><td>1 ms</td><td>3 ms</td><td>5 ms</td><td>10 ms</td><td>everything is close</td></tr>
+<tr><td>N2</td><td>5 ms</td><td>10 ms</td><td>20 ms</td><td>50 ms</td><td>medium distances</td></tr>
+<tr><td>N3</td><td>10 ms</td><td>20 ms</td><td>40 ms</td><td>100 ms</td><td>the origin is far away</td></tr>
+</table></div>
+<p>Each value is a <b>one-way</b> delay added in <b>each direction</b>, so the RTT grows by twice the value. Under N2, a ping from C1 to the origin takes 2 × 50 = 100 ms. The origin is always the farthest, like a real one on another continent. The DNS server is never delayed.</p>
+
+<h3>The run matrix</h3>
+<p>A <b>run</b> is one complete test: reset everything, replay 10,000 requests, save every log. We do 117 runs:</p>
+<div class="tablewrap"><table>
+<tr><th>Mode</th><th>What it means</th><th>Skews</th><th>Cache sizes</th><th>Profiles</th><th>Seeds</th><th>Runs</th></tr>
+<tr><td>direct</td><td>no CDN: clients go straight to the origin (the comparison baseline)</td><td>3</td><td>–</td><td>3</td><td>3</td><td>27</td></tr>
+<tr><td>cdn</td><td>normal CDN, all edges healthy</td><td>3</td><td>3</td><td>3</td><td>3</td><td>81</td></tr>
+<tr><td>fail</td><td>CDN, and E1 is "unplugged" after the 5,000th request</td><td>0.8 only</td><td>20% only</td><td>3</td><td>3</td><td>9</td></tr>
+<tr><td colspan="6"><b>Total</b></td><td><b>117</b></td></tr>
+</table></div>
+
+<h3>What we measure</h3>
+<ul>
+  <li><b>Hit ratio</b> per edge and overall.</li>
+  <li><b>Response time</b>: p50, p95 and mean, separately for HITs and MISSes.</li>
+  <li><b>Origin requests</b> and <b>offload</b> compared with the direct run that used the same schedule.</li>
+  <li><b>DNS correctness</b>: did every answer follow the policy?</li>
+  <li><b>Failover timing</b>: how long until E1 was excluded and C1 was served by E2.</li>
+  <li><b>Cache occupancy</b>: how many files each cache really held (explained in Hasnain's part).</li>
+</ul>
+<p>Each setting is repeated with 3 seeds. We report the <b>mean ± sample standard deviation</b>. The standard deviation shows how much the 3 repeats differ; a small value means the result is stable.</p>
+
+<!-- ============================================================ -->
+<h2 id="t11"><span class="num">11</span>Putting it all together: the life of one request</h2>
+
+<p>Let's follow one request: client C1 wants file <code>obj-0007</code>, in CDN mode.</p>
+
+<figure>
+<svg viewBox="0 0 860 400" role="img" aria-label="Message sequence between C1, the DNS server, edge E1 and the origin.">
+  <defs>
+    <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+  </defs>
+  <g style="color: var(--ink)">
+  <rect class="client" x="30" y="10" width="120" height="36" rx="6"/><text x="90" y="34" text-anchor="middle" font-weight="700">C1</text>
+  <rect class="origin" x="250" y="10" width="120" height="36" rx="6"/><text x="310" y="34" text-anchor="middle" font-weight="700">DNS</text>
+  <rect class="edge" x="480" y="10" width="120" height="36" rx="6"/><text x="540" y="34" text-anchor="middle" font-weight="700">E1</text>
+  <rect class="origin" x="700" y="10" width="120" height="36" rx="6"/><text x="760" y="34" text-anchor="middle" font-weight="700">Origin</text>
+  <line class="wire dash" x1="90" y1="46" x2="90" y2="390"/>
+  <line class="wire dash" x1="310" y1="46" x2="310" y2="390"/>
+  <line class="wire dash" x1="540" y1="46" x2="540" y2="390"/>
+  <line class="wire dash" x1="760" y1="46" x2="760" y2="390"/>
+  <line x1="90" y1="80" x2="305" y2="80" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah2)"/>
+  <text x="198" y="72" text-anchor="middle" font-size="13">① A? cdn.lab.test (UDP 53)</text>
+  <line x1="310" y1="115" x2="95" y2="115" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah2)"/>
+  <text x="198" y="107" text-anchor="middle" font-size="13">② 10.26.110.10, TTL 5 s</text>
+  <line x1="90" y1="160" x2="535" y2="160" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah2)"/>
+  <line x1="540" y1="172" x2="95" y2="172" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah2)"/>
+  <text x="315" y="152" text-anchor="middle" font-size="13">③ TCP handshake: SYN, SYN-ACK, ACK (port 80)</text>
+  <line x1="90" y1="215" x2="535" y2="215" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah2)"/>
+  <text x="315" y="207" text-anchor="middle" font-size="13">④ GET /objects/obj-0007</text>
+  <line x1="540" y1="255" x2="755" y2="255" stroke="currentColor" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ah2)"/>
+  <text x="650" y="247" text-anchor="middle" font-size="13">⑤ only on a MISS: GET</text>
+  <line x1="760" y1="290" x2="545" y2="290" stroke="currentColor" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ah2)"/>
+  <text x="650" y="282" text-anchor="middle" font-size="13">⑥ 200 OK + file</text>
+  <line x1="540" y1="340" x2="95" y2="340" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah2)"/>
+  <text x="315" y="332" text-anchor="middle" font-size="13">⑦ 200 OK + file, X-Cache-Status: HIT or MISS</text>
+  <text x="315" y="375" text-anchor="middle" font-size="12" class="soft">C1 then checks the file's SHA-256 hash and writes one record to its log</text>
+  </g>
+</svg>
+<figcaption>One request in CDN mode. Steps ⑤ and ⑥ happen only on a MISS. Steps ① and ② happen only when C1's remembered DNS answer is older than 5 s; ③ happens only when C1 needs a new connection.</figcaption>
+</figure>
+
+<ol class="steps">
+  <li><b>Ask DNS (application layer, over UDP).</b> C1 sends "what is the A record of <code>cdn.lab.test</code>?" to <code>10.26.40.53</code> port 53. The packet goes C1 → R1 → R2 → DNS server: both routers. The DNS server sees the question comes from <code>10.26.10.10</code>, which is in <code>10.26.10.0/24</code>, so C1's preferred edge is E1. E1 is healthy, so it answers <code>10.26.110.10</code> with TTL 5.</li>
+  <li><b>Remember the answer.</b> C1 keeps the answer for 5 seconds and doesn't ask again during that time.</li>
+  <li><b>Connect (transport layer, TCP).</b> If C1 has no open connection to E1, it does the TCP handshake with <code>10.26.110.10</code> port 80. Every time its DNS answer expires, C1 asks again and opens a fresh connection to whatever address it gets, so a changed answer really takes effect.</li>
+  <li><b>Request (application layer, HTTP).</b> C1 sends <code>GET /objects/obj-0007</code> with its own <code>X-Request-ID</code>.</li>
+  <li><b>Edge looks in its cache.</b> E1 looks up the key <code>/objects/obj-0007</code>.
+    <ul>
+      <li><b>HIT:</b> E1 answers at once. Cost for C1 ≈ one round trip to E1.</li>
+      <li><b>MISS:</b> E1 asks the origin (E1 → R2 → origin), with the same request ID, gets the file, stores it and answers C1. Cost ≈ C1's round trip to E1 <b>plus</b> E1's round trip to the origin.</li>
+    </ul></li>
+  <li><b>Check and record.</b> C1 checks the SHA-256 of the 65,536 bytes against the catalogue. It writes one line to its record file: times, which edge, HIT or MISS, status, hash result, any error. Then it starts the next request. Each client has only <b>one request in progress at a time</b>.</li>
+</ol>
+
+<p>In <b>direct mode</b>, steps 1, 2 and 5 are skipped: C1 connects straight to the origin, <code>10.26.40.10</code>. Every request then reaches the origin.</p>
+
+<h3>Why the delay numbers come out as they do</h3>
+<p>Delay is only added on R2's links to the servers. Take C1 under profile N1 (E1 link 1 ms, origin link 10 ms):</p>
+<ul>
+  <li><b>Direct:</b> C1 ↔ origin crosses the origin link twice (there and back): 2 × 10 = <b>20 ms</b> RTT. Measured p50: 21.1 ms (the extra 1 ms is sending 64 KiB plus the server's work).</li>
+  <li><b>CDN HIT from E1:</b> 2 × 1 = <b>2 ms</b> RTT. C1's measured median was 2.9 ms (most of its requests were HITs): about seven times faster than direct.</li>
+  <li><b>CDN MISS:</b> C1 ↔ E1 (2 × 1) plus E1 ↔ origin. E1 ↔ origin crosses the E1 link <b>and</b> the origin link: 2 × (1 + 10). Total 2 + 22 = <b>24 ms</b>, which is <b>slower than going direct</b> (20 ms). For C3 it is 2 × 5 + 2 × (5 + 10) = 40 ms.</li>
+</ul>
+<p>So a CDN only helps when the hit ratio is high enough. That is the main lesson in our results.</p>
+
+<h3>What happens when E1 dies</h3>
+<p>In a fail run, after the 5,000th request finishes, we "unplug E1's cable". Here is what happened in our runs (average of the N1 runs):</p>
+
+<figure>
+<svg viewBox="0 0 860 230" role="img" aria-label="Timeline after E1 is unplugged: failed probe at about 1.1 s, exclusion at about 4.2 s, C1 gets E2 from DNS at about 8.0 s.">
+  <rect x="40" y="82" width="234" height="28" class="bad" opacity=".85"/>
+  <text x="157" y="101" text-anchor="middle" font-size="12">request in flight waits 3 s</text>
+  <rect x="274" y="82" width="390" height="28" class="bad" opacity=".55"/>
+  <text x="469" y="101" text-anchor="middle" font-size="12">C1 still uses E1 (TTL 5 s): 5 × 1 s connect timeouts</text>
+  <line x1="40" y1="120" x2="830" y2="120" stroke="var(--ink)" stroke-width="2"/>
+  <line x1="40" y1="120" x2="40" y2="126" stroke="var(--ink)" stroke-width="1.5"/><line x1="118" y1="120" x2="118" y2="126" stroke="var(--ink)" stroke-width="1.5"/><line x1="196" y1="120" x2="196" y2="126" stroke="var(--ink)" stroke-width="1.5"/><line x1="274" y1="120" x2="274" y2="126" stroke="var(--ink)" stroke-width="1.5"/><line x1="352" y1="120" x2="352" y2="126" stroke="var(--ink)" stroke-width="1.5"/><line x1="430" y1="120" x2="430" y2="126" stroke="var(--ink)" stroke-width="1.5"/><line x1="508" y1="120" x2="508" y2="126" stroke="var(--ink)" stroke-width="1.5"/><line x1="586" y1="120" x2="586" y2="126" stroke="var(--ink)" stroke-width="1.5"/><line x1="664" y1="120" x2="664" y2="126" stroke="var(--ink)" stroke-width="1.5"/><line x1="742" y1="120" x2="742" y2="126" stroke="var(--ink)" stroke-width="1.5"/><line x1="820" y1="120" x2="820" y2="126" stroke="var(--ink)" stroke-width="1.5"/>
+  <g font-size="12" class="soft"><text x="40" y="142" text-anchor="middle">0 s</text><text x="118" y="142" text-anchor="middle">1</text><text x="196" y="142" text-anchor="middle">2</text><text x="274" y="142" text-anchor="middle">3</text><text x="352" y="142" text-anchor="middle">4</text><text x="430" y="142" text-anchor="middle">5</text><text x="508" y="142" text-anchor="middle">6</text><text x="586" y="142" text-anchor="middle">7</text><text x="664" y="142" text-anchor="middle">8</text><text x="742" y="142" text-anchor="middle">9</text><text x="820" y="142" text-anchor="middle">10 s</text></g>
+  <line x1="40" y1="120" x2="40" y2="22" stroke="var(--red)" stroke-width="2"/>
+  <text x="46" y="26" font-size="13" font-weight="700">E1 unplugged</text>
+  <line x1="126" y1="82" x2="126" y2="48" stroke="var(--amber)" stroke-width="2"/>
+  <text x="131" y="52" font-size="12">first failed probe ≈1.1 s</text>
+  <line x1="367" y1="82" x2="367" y2="48" stroke="var(--amber)" stroke-width="2"/>
+  <text x="372" y="52" font-size="12">E1 excluded ≈4.2 s</text>
+  <line x1="664" y1="120" x2="664" y2="22" stroke="var(--green)" stroke-width="2"/>
+  <text x="658" y="26" font-size="13" font-weight="700" text-anchor="end">C1 asks again → gets E2 ≈8.0 s</text>
+  <line x1="274" y1="150" x2="274" y2="172" stroke="var(--soft)" stroke-width="1.5"/>
+  <text x="274" y="190" font-size="12" text-anchor="middle">at 3.0 s C1 asks DNS again, but E1 is not excluded yet, so it gets E1 again</text>
+</svg>
+<figcaption>Failover timeline under profile N1. Numbers are averages of our three N1 fail runs.</figcaption>
+</figure>
+
+<ol>
+  <li>C1 had a request in flight to E1. Nobody answers, so it waits for the full 3 s timeout and fails.</li>
+  <li>Meanwhile the DNS server's probes to E1 start failing. Each failed probe waits 500 ms, and probes run about every 1.5 s, so the third failure (exclusion) comes at about 4 s.</li>
+  <li>At 3 s, C1's DNS answer had expired, so it asked again. E1 wasn't excluded yet, so C1 got E1 again, <b>valid for 5 more seconds</b>.</li>
+  <li>For those 5 seconds, every connection attempt to E1 fails after 1 s: 5 more failures.</li>
+  <li>At about 8 s the answer expires again. Now E1 is excluded, so DNS says E2. C1's next request succeeds through E2.</li>
+</ol>
+<p>So C1 had 6 failures, and recovery took about <b>8 s = 3 s timeout + 5 s TTL</b>. C2 and C3 were not affected. When we plug E1 back in, it is restored after 2 good probes, about 1.8 s.</p>
+
+<!-- ============================================================ -->
+<h2 id="t12"><span class="num">12</span>What we found (the results in plain words)</h2>
+
+<p>All 117 runs were valid: 1,170,000 requests, only 57 failed (all of them C1's requests in the fail runs, 6 to 8 per run), and 0 files with a wrong hash. Every one of the 16,616 DNS answers followed the policy.</p>
+
+<ol>
+  <li><b>Bigger cache and higher skew = higher hit ratio.</b> Under N3: 15.7% (5% cache, skew 0.6) up to 80.2% (50% cache, skew 1.0).</li>
+  <li><b>The origin gets much less work.</b> The offload equals the hit ratio: a 50% cache at skew 0.8 removes about 72% of the origin's requests.</li>
+  <li><b>HITs are very fast, MISSes are slower than going direct.</b> Under N3, a HIT's p50 is 41 ms, a MISS's is 282 ms, and going direct takes 201 ms.</li>
+  <li><b>So the CDN only wins when enough requests hit.</b> Under N3, the mean response time with a 50% cache is 112–153 ms, against 202 ms direct. With a 5% cache at skew 0.6 it is 280 ms, <b>worse</b> than direct. The p95 of the CDN is always worse than direct, because the slowest 5% are MISSes.</li>
+  <li><b>Failover works but costs about 8 s</b> for the affected clients (3 s timeout + 5 s TTL).</li>
+  <li><b>nginx's cache is sometimes bigger than its limit.</b> It only checks its size every 10 s, so when requests arrive quickly (N1) a "50-file" cache held 141 files on average. That makes small caches look better under N1 than N3. Hasnain's part explains this.</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="t13"><span class="num">13</span>The project's files and who owns what</h2>
+
+<div class="tablewrap"><table>
+<tr><th>File</th><th>What it does</th><th>Owner</th></tr>
+<tr><td><code>configs/topology.json</code></td><td>All addresses and subnets</td><td>Ibrahim</td></tr>
+<tr><td><code>scripts/lab.py</code></td><td>Builds and removes the network, checks it, adds delay</td><td>Ibrahim</td></tr>
+<tr><td><code>configs/delay_profiles.json</code></td><td>The N1, N2, N3 delays</td><td>Ibrahim</td></tr>
+<tr><td><code>compose.yaml</code></td><td>Starts the 8 containers</td><td>Ibrahim (network side), Hasnain (nginx side)</td></tr>
+<tr><td><code>configs/nginx/origin.conf</code>, <code>edge.conf</code>, <code>cache/*.conf</code></td><td>The origin and edge web servers and cache sizes</td><td>Hasnain</td></tr>
+<tr><td><code>src/workload/catalogue.py</code></td><td>Makes the 1,000 files and their hashes</td><td>Hasnain</td></tr>
+<tr><td><code>scripts/analyze.py</code></td><td>Turns the 117 runs into tables and plots</td><td>Hasnain</td></tr>
+<tr><td><code>src/dns_redirector/server.py</code>, <code>configs/dns/policy.json</code></td><td>Our DNS server and its policy</td><td>Obaid</td></tr>
+<tr><td><code>src/workload/scheduler.py</code></td><td>Makes Zipf schedules and runs the clients</td><td>Obaid</td></tr>
+<tr><td><code>scripts/experiment.py</code></td><td>Runs one experiment or all 117</td><td>Obaid (packet capture and E1 unplug: Ibrahim)</td></tr>
+<tr><td><code>scripts/reset_lab.sh</code>, <code>stop_lab.sh</code>, <code>smoke_check.sh</code>, <code>run_workload.sh</code></td><td>Helper scripts to reset, stop, test and run</td><td>shared</td></tr>
+<tr><td><code>tests/</code></td><td>102 automatic tests (<code>python3 -m unittest discover -s tests</code>)</td><td>shared</td></tr>
+<tr><td><code>RUNNING.md</code></td><td>Step-by-step guide to running everything</td><td>shared</td></tr>
+</table></div>
+
+<h3>Words to know (quick list)</h3>
+<div class="tablewrap"><table>
+<tr><th>Word</th><th>Short meaning</th></tr>
+<tr><td>CDN</td><td>Many nearby cache servers in front of one far origin</td></tr>
+<tr><td>Origin / edge</td><td>The real file owner / a nearby cache server</td></tr>
+<tr><td>HIT / MISS</td><td>The edge had the file / had to fetch it from the origin</td></tr>
+<tr><td>Hit ratio</td><td>Share of requests that were HITs</td></tr>
+<tr><td>Offload</td><td>Share of origin work the CDN removed</td></tr>
+<tr><td>Subnet, /24, /30</td><td>A local network; 256 or 4 addresses</td></tr>
+<tr><td>Router, gateway, forwarding</td><td>Connects subnets; the router you send to; passing packets on</td></tr>
+<tr><td>Namespace, veth, bridge</td><td>Fake computer, fake cable, fake switch in Linux</td></tr>
+<tr><td>TCP / UDP / port</td><td>Reliable connection / single packets / program number</td></tr>
+<tr><td>RTT, p50, p95</td><td>Round-trip time; median; slowest-5% boundary</td></tr>
+<tr><td>DNS, A record, TTL</td><td>Name → address; the answer; how long to remember it</td></tr>
+<tr><td>Health check, exclusion, failover</td><td>"Are you alive?"; marking an edge dead; moving users away</td></tr>
+<tr><td>Zipf, skew, seed</td><td>Few popular files; how concentrated; makes the randomness repeatable</td></tr>
+<tr><td>netem, IFB</td><td>Linux tool that adds delay; helper device to delay incoming traffic</td></tr>
+<tr><td>pcap / pcapng</td><td>Packet-capture files that Wireshark opens</td></tr>
+</table></div>
+<div class="part" id="part2">
+  <h2>Part 2 · Hasnain's part: origin, edge caching, and latency/offload analysis</h2>
+  <p>You own what the CDN actually delivers: the 1,000 files, the origin web server, the three edge caches and their sizes, and the analysis that turns 117 runs into the tables and plots for the report.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="m1"><span class="num">14</span>Your job in one paragraph</h2>
+<p>You are responsible for <b>origin/edge caching and latency/offload analysis</b>. In plain words: you made the 1,000 test files and their fingerprints, set up nginx as the origin and as three caching reverse proxies, chose cache sizes of 5%, 20% and 50%, and wrote the script that computes the hit ratio, response times, origin offload and cache occupancy over all 117 runs. You also explain <b>why</b> the numbers look the way they do.</p>
+
+<div class="tablewrap"><table>
+<tr><th>Your file</th><th>What is in it</th></tr>
+<tr><td><code>src/workload/catalogue.py</code></td><td>Makes the 1,000 files and the manifest with their SHA-256 hashes, and can verify them</td></tr>
+<tr><td><code>configs/nginx/origin.conf</code></td><td>The origin web server</td></tr>
+<tr><td><code>configs/nginx/edge.conf</code></td><td>The edge cache (the same file for E1, E2, E3)</td></tr>
+<tr><td><code>configs/nginx/cache/5.conf</code>, <code>20.conf</code>, <code>50.conf</code></td><td>The cache size line for each budget</td></tr>
+<tr><td><code>compose.yaml</code> (nginx side)</td><td>The origin and edge containers, their volumes and permissions</td></tr>
+<tr><td><code>scripts/analyze.py</code></td><td>The analysis: <code>runs.csv</code>, <code>aggregate.csv</code>, <code>report.md</code>, 4 plots, and the packet cross-check</td></tr>
+<tr><td><code>tests/test_catalogue.py</code>, <code>tests/test_analyze.py</code></td><td>Tests for the catalogue and the analysis</td></tr>
+</table></div>
+
+<!-- ============================================================ -->
+<h2 id="m2"><span class="num">15</span>The catalogue: 1,000 test files</h2>
+<pre><code>python3 -m src.workload.catalogue generate --seed 42 --output-dir data
+<span class="c"># → data/objects/obj-0001 … obj-1000 (65,536 bytes each) and data/catalogue-manifest.json</span>
+python3 -m src.workload.catalogue verify --manifest data/catalogue-manifest.json --data-dir data
+<span class="c"># → Verified 1000/1000 objects</span></code></pre>
+
+<ul>
+  <li><b>Every file is exactly 64 KiB.</b> Equal sizes mean that "50% of the catalogue" is the same whether you count files or bytes, and that response time differences come from the network and the cache, not from file size.</li>
+  <li><b>The content is random bytes from a seed.</b> For file number <i>r</i>, a private seed is made from <code>SHA-256("42:r")</code> and used to generate its 65,536 bytes. The same seed always gives the same files, and adding a file never changes the others. Random bytes can't be compressed, so nothing on the way can "cheat" by shrinking them.</li>
+  <li><b>The manifest</b> lists each file's ID, rank, path, size and SHA-256. The client checks <b>every</b> download against it. Result over 1,170,000 requests: <b>0 hash mismatches</b>, so no cache ever served a wrong or broken file.</li>
+  <li>The <code>data/</code> folder is mounted <b>read-only</b> into the origin container at <code>/usr/share/nginx/html</code>, so <code>/objects/obj-0001</code> on the web is <code>data/objects/obj-0001</code> on disk.</li>
+</ul>
+
+<div class="box term"><span class="label">SHA-256 (a hash)</span>
+A function that turns any data into a 64-character fingerprint. Change one bit of the data and the fingerprint changes completely. Two different files practically never get the same fingerprint. So "same hash" means "same bytes".</div>
+
+<!-- ============================================================ -->
+<h2 id="m3"><span class="num">16</span>The origin server (<code>origin.conf</code>)</h2>
+<pre><code>location /objects/ {
+  default_type application/octet-stream;               <span class="c"># "this is just binary data"</span>
+  add_header Cache-Control "public, max-age=86400";    <span class="c"># caches may keep it for 1 day</span>
+  add_header X-Origin      "true";
+}
+location /short/objects/ {                             <span class="c"># the same files, for the expiry demo</span>
+  alias /usr/share/nginx/html/objects/;
+  add_header Cache-Control "public, max-age=5";        <span class="c"># stale after only 5 seconds</span>
+}
+location = /healthz { access_log off; return 200 "ok"; }</code></pre>
+
+<ul>
+  <li><b>ETags are on by default</b> in nginx for static files. nginx builds the ETag from the file's last-modified time and size, e.g. <code>"6740a1b2-10000"</code> (10000 in hexadecimal = 65,536).</li>
+  <li><b><code>max-age=86400</code></b> (1 day) is much longer than any run. So during an experiment a cached copy never goes stale, and every answer is a clean HIT or MISS. The first plan used 60 s, but a run takes several minutes, so copies would have expired in the middle and mixed revalidations into the numbers.</li>
+  <li><b><code>/short/objects/</code></b> serves the same files with <code>max-age=5</code>. It exists only to show revalidation (section 18).</li>
+  <li><b>JSON access log.</b> Every request writes one JSON line to <code>/var/log/nginx/origin-access.json</code>, including <code>http_x_request_id</code> (our request ID, forwarded by the edge) and <code>http_if_none_match</code> (filled in on a revalidation). This log is how we count origin requests per run.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="m4"><span class="num">17</span>The edge cache (<code>edge.conf</code>), line by line</h2>
+
+<figure>
+<svg viewBox="0 0 860 250" role="img" aria-label="Inside an edge: a request's path is used as the cache key. If the key is in the cache it is a HIT and the file is returned at once. Otherwise it is a MISS: the edge fetches the file from the origin, stores it and returns it.">
+  <defs><marker id="ah6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+  <g style="color: var(--ink)">
+  <rect class="client" x="5" y="95" width="152" height="56" rx="8"/><text x="81" y="120" text-anchor="middle" font-weight="700">Client</text><text x="81" y="139" text-anchor="middle" font-size="11">GET /objects/obj-0007</text>
+  <rect class="edge" x="175" y="20" width="490" height="215" rx="12"/>
+  <text x="190" y="42" font-weight="700">Edge (nginx)</text>
+  <rect class="node" x="195" y="95" width="140" height="56" rx="8"/><text x="265" y="118" text-anchor="middle" font-size="13">key = $uri</text><text x="265" y="136" text-anchor="middle" font-size="12">/objects/obj-0007</text>
+  <rect class="node" x="380" y="95" width="110" height="56" rx="28"/><text x="435" y="128" text-anchor="middle" font-size="13">in cache?</text>
+  <rect class="edge" x="530" y="50" width="120" height="44" rx="8" style="stroke-width:2.5"/><text x="590" y="70" text-anchor="middle" font-size="13" font-weight="700">HIT</text><text x="590" y="86" text-anchor="middle" font-size="11">send stored copy</text>
+  <rect class="bad" x="530" y="160" width="120" height="56" rx="8"/><text x="590" y="180" text-anchor="middle" font-size="13" font-weight="700">MISS</text><text x="590" y="196" text-anchor="middle" font-size="11">fetch, store,</text><text x="590" y="210" text-anchor="middle" font-size="11">then send</text>
+  <line x1="157" y1="123" x2="191" y2="123" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah6)"/>
+  <line x1="335" y1="123" x2="376" y2="123" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah6)"/>
+  <line x1="490" y1="112" x2="526" y2="76" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah6)"/>
+  <text x="497" y="88" font-size="12">yes</text>
+  <line x1="490" y1="134" x2="526" y2="182" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah6)"/>
+  <text x="497" y="168" font-size="12">no</text>
+  <rect class="origin" x="725" y="160" width="120" height="56" rx="8"/><text x="785" y="185" text-anchor="middle" font-weight="700">Origin</text><text x="785" y="203" text-anchor="middle" font-size="12">10.26.40.10</text>
+  <line x1="650" y1="180" x2="721" y2="180" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah6)"/>
+  <line x1="721" y1="200" x2="654" y2="200" stroke="currentColor" stroke-width="1.6" marker-end="url(#ah6)"/>
+  </g>
+</svg>
+<figcaption>What happens inside an edge. Only the MISS path touches the origin.</figcaption>
+</figure>
+
+<h3>The proxy part</h3>
+<pre><code>upstream origin { server 10.26.40.10:80; keepalive 4; }   <span class="c"># keep up to 4 idle connections to the origin open</span>
+
+location ~ ^/(short/)?objects/ {                      <span class="c"># /objects/… and /short/objects/…</span>
+  proxy_pass         http://origin;                   <span class="c"># on a MISS, ask the origin</span>
+  proxy_http_version 1.1;                             <span class="c"># needed for keep-alive to the origin</span>
+  proxy_set_header Connection "";                     <span class="c">#   (don't send "Connection: close")</span>
+  proxy_set_header Host        origin.lab.test;       <span class="c"># the origin's server name</span>
+  proxy_set_header X-Request-ID $http_x_request_id;   <span class="c"># pass the client's request ID on</span></code></pre>
+<p>Keeping connections to the origin open matters: without it, every MISS would pay for a new TCP handshake across the slow origin link (100 ms RTT under N2).</p>
+
+<h3>The caching part</h3>
+<pre><code>  proxy_cache            edge_cache;   <span class="c"># use the cache zone defined in cache-size.conf</span>
+  proxy_cache_key        $uri;         <span class="c"># file the copy under its path only</span>
+  proxy_cache_valid      200 24h;      <span class="c"># fallback lifetime if the origin gave none</span>
+  proxy_cache_revalidate on;           <span class="c"># when stale, ask "If-None-Match" instead of downloading again</span>
+  proxy_cache_use_stale  off;          <span class="c"># never hide an origin error by serving an old copy</span>
+  add_header X-Cache-Status $upstream_cache_status always;   <span class="c"># HIT, MISS, EXPIRED, REVALIDATED …</span>
+  add_header X-Edge-ID      $hostname              always;   <span class="c"># e1, e2 or e3</span>
+}
+location = /healthz { access_log off; return 200 "ok"; }   <span class="c"># for the DNS health checks</span></code></pre>
+<ul>
+  <li><b>Key = <code>$uri</code></b> (just the path). The default key would also include the host name and the query string. Ours is simpler: one copy per file, whatever the request looks like.</li>
+  <li><b>The origin's <code>Cache-Control</code> wins</b> over <code>proxy_cache_valid</code>. So the lifetime is really 1 day for <code>/objects/</code> and 5 s for <code>/short/objects/</code>.</li>
+  <li><b><code>always</code></b> adds the headers even to error answers, so a failed request still says which edge it came from.</li>
+  <li><b>One config, three edges.</b> E1, E2 and E3 all load the same <code>edge.conf</code>. Only their host name (<code>$hostname</code>) and their cache volume differ.</li>
+</ul>
+
+<h3>The cache zone (<code>configs/nginx/cache/20.conf</code>)</h3>
+<pre><code>proxy_cache_path /var/cache/nginx/edge   <span class="c"># where cached files are stored (the edge's own volume)</span>
+  levels=1:2                             <span class="c"># spread files over sub-folders</span>
+  keys_zone=edge_cache:1m                <span class="c"># 1 MB of memory for the index of keys</span>
+  max_size=13824k                        <span class="c"># the disk budget: this is what 5/20/50% changes</span>
+  inactive=24h                           <span class="c"># delete copies unused for a day (never happens in a run)</span>
+  use_temp_path=off;                     <span class="c"># write straight into the cache folder</span></code></pre>
+<dl class="terms">
+  <dt>How a copy is stored</dt><dd>nginx takes the MD5 hash of the key (<code>/objects/obj-0007</code>) and uses it as the file name. <code>levels=1:2</code> puts it in sub-folders named after the last characters of that hash, e.g. a hash ending in <code>…29c</code> is stored as <code>…/edge/c/29/&lt;hash&gt;</code>, so no folder gets thousands of files.</dd>
+  <dt><code>keys_zone</code></dt><dd>An index in memory: for every cached key, where the file is and when it was last used. 1 MB holds about 8,000 keys, far more than our 1,000 files, so the index never forces an eviction.</dd>
+  <dt><code>max_size</code></dt><dd>The most disk space the cache may use. When it is above that, nginx's <b>cache manager</b> deletes the least recently used copies (LRU).</dd>
+</dl>
+
+<h3>Choosing the three sizes</h3>
+<p>Measured on our laptop: one cached 64 KiB file takes <b>68 KiB</b> on disk (the body plus nginx's cache header, rounded up to 4 KiB disk blocks). The budgets were then set like this:</p>
+<div class="tablewrap"><table>
+<tr><th>Budget</th><th>Files intended</th><th><code>max_size</code></th><th>Settles at (max_size ÷ 68 KiB)</th></tr>
+<tr><td>5%</td><td>50</td><td>3456k</td><td>50 files</td></tr>
+<tr><td>20%</td><td>200</td><td>13824k</td><td>203 files (1.5% over)</td></tr>
+<tr><td>50%</td><td>500</td><td>34560k</td><td>508 files (1.5% over)</td></tr>
+</table></div>
+<p><code>compose.yaml</code> mounts the file named by the <code>EDGE_CACHE</code> variable (default 50) as <code>/etc/nginx/cache-size.conf</code>, and <code>edge.conf</code> includes it. So one setting changes all three edges:</p>
+<pre><code>sudo EDGE_CACHE=5 bash scripts/reset_lab.sh</code></pre>
+
+<!-- ============================================================ -->
+<h2 id="m5"><span class="num">18</span>Showing a MISS, a HIT and a revalidation</h2>
+<pre><code><span class="c"># 1. MISS then HIT (use a file nobody asked for since the last reset)</span>
+sudo ip netns exec mcdn26-c1 curl -sI http://10.26.110.10/objects/obj-0500 | grep -i x-cache   <span class="c"># MISS</span>
+sudo ip netns exec mcdn26-c1 curl -sI http://10.26.110.10/objects/obj-0500 | grep -i x-cache   <span class="c"># HIT</span>
+
+<span class="c"># 2. Revalidation: fetch a "short" file, wait more than 5 s, fetch it again</span>
+sudo ip netns exec mcdn26-c1 curl -sI http://10.26.110.10/short/objects/obj-0600 | grep -i x-cache   <span class="c"># MISS</span>
+sleep 6
+sudo ip netns exec mcdn26-c1 curl -sI http://10.26.110.10/short/objects/obj-0600 | grep -i x-cache   <span class="c"># REVALIDATED</span></code></pre>
+<p>What happened in step 2: after 5 s the copy was stale. Instead of downloading 64 KiB again, the edge sent the origin <code>If-None-Match: "&lt;etag&gt;"</code>. The file hadn't changed, so the origin answered <b><code>304 Not Modified</code></b> with no body. The edge marked its copy fresh again and gave the client a normal <code>200</code> with the full file. <code>scripts/smoke_check.sh</code> checks exactly this: "edge reports REVALIDATED", "origin answered 304 Not Modified" and the body hash is still right. It also checks that the HIT added no line to the origin's log.</p>
+
+<!-- ============================================================ -->
+<h2 id="m6"><span class="num">19</span>Making nginx run safely in containers</h2>
+<p>All containers run locked down: a read-only file system, no Linux capabilities (<code>cap_drop: ALL</code>) and no way to gain new privileges. nginx didn't start like that at first. These fixes made it work while keeping the lock-down:</p>
+<ul>
+  <li><b>Four capabilities given back</b> (<code>CHOWN</code>, <code>SETUID</code>, <code>SETGID</code>, <code>NET_BIND_SERVICE</code>). nginx's main process starts as root, sets the owner of its cache folders, switches its worker to the <code>nginx</code> user, and listens on port 80, which is below 1024 and needs <code>NET_BIND_SERVICE</code>. A <b>capability</b> is one small piece of root's power.</li>
+  <li><b>Writable memory folders</b> (<code>tmpfs</code>) for <code>/tmp</code>, <code>/run</code> and <code>/var/cache/nginx</code>, because nginx must write temporary files even on a read-only system.</li>
+  <li><b>Each edge's own cache volume</b> (<code>e1-cache</code>, …) mounted at <code>/var/cache/nginx/edge</code>. This keeps the three caches independent (project rule 6). <code>docker compose down -v</code> deletes the volumes, so every run starts cold.</li>
+  <li><b><code>,z</code> on every bind mount</b>: Fedora uses SELinux, a security system that otherwise blocks containers from reading files in your home folder. <code>,z</code> labels the files so the container may read them.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="m7"><span class="num">20</span>The surprise: caches grow past their budget</h2>
+
+<p>The first clean CDN run (no delay, 50% cache) had exactly 2,349 MISSes, and 2,349 is exactly the number of <b>different</b> files the three clients asked for (793 + 778 + 778). So <b>not a single file had been evicted</b>, even though each edge held about 780 files against a 500-file budget. Why?</p>
+
+<div class="box term"><span class="label">How nginx really enforces <code>max_size</code></span>
+Saving a new copy never checks the size. A separate background process, the <b>cache manager</b>, wakes up from time to time (up to every 10 s, as we read in the nginx 1.27.5 source), sees the cache is too big and deletes least-recently-used files in batches until it is back under the limit. Between clean-ups, every MISS adds a file. So the real size goes <b>up like a saw tooth</b>, and how far it overshoots depends on how many MISSes arrive between clean-ups.</div>
+
+<figure>
+<svg viewBox="0 0 860 330" role="img" aria-label="Measured files in E1's 5 percent cache during run cdn-z0.8-s42-c5-N1. The count climbs to between 260 and 389 files, drops back sharply every few seconds, and settles at 50 files once client C1 has finished.">
+  <g font-size="12" class="soft">
+    <text x="62" y="274" text-anchor="end">0</text><text x="62" y="214" text-anchor="end">100</text>
+    <text x="62" y="154" text-anchor="end">200</text><text x="62" y="94" text-anchor="end">300</text><text x="62" y="34" text-anchor="end">400</text>
+    <text x="70" y="290" text-anchor="middle">0 s</text><text x="202" y="290" text-anchor="middle">10</text><text x="334" y="290" text-anchor="middle">20</text>
+    <text x="466" y="290" text-anchor="middle">30</text><text x="598" y="290" text-anchor="middle">40</text><text x="730" y="290" text-anchor="middle">50</text>
+  </g>
+  <line x1="70" y1="270" x2="830" y2="270" stroke="var(--ink)" stroke-width="1.5"/>
+  <line x1="70" y1="270" x2="70" y2="20" stroke="var(--ink)" stroke-width="1.5"/>
+  <g stroke="var(--line)" stroke-width="1"><line x1="70" y1="210" x2="830" y2="210"/><line x1="70" y1="150" x2="830" y2="150"/><line x1="70" y1="90" x2="830" y2="90"/><line x1="70" y1="30" x2="830" y2="30"/></g>
+  <line x1="70" y1="240" x2="830" y2="240" stroke="var(--green)" stroke-width="2" stroke-dasharray="7 5"/>
+  <text x="826" y="260" text-anchor="end" font-size="12" style="fill: var(--green)">budget: 50 files</text>
+  <polyline fill="none" stroke="var(--accent)" stroke-width="2.5" points="70.0,270.0 96.4,229.8 122.9,187.2 149.3,144.6 175.8,103.2 202.4,239.4 229.0,195.0 255.5,150.6 282.2,110.4 308.8,70.2 335.4,151.8 362.1,196.8 388.8,154.8 415.4,112.2 442.1,72.6 468.8,96.0 495.5,199.2 522.2,156.0 548.8,114.6 575.5,74.4 602.2,36.6 628.9,201.0 655.6,156.6 682.3,114.6 709.1,113.4 735.9,113.4 762.6,240.0 789.3,240.0 816.0,240.0"/>
+  <text x="608" y="34" font-size="12">peak 389</text>
+  <text x="700" y="100" font-size="12">C1 finishes</text>
+  <text x="440" y="312" text-anchor="middle" font-size="12">seconds since the replay started (one sample every 2 s)</text>
+  <text x="18" y="150" font-size="12" transform="rotate(-90 18 150)" text-anchor="middle">files in E1's cache</text>
+</svg>
+<figcaption>Real data from run <code>cdn-z0.8-s42-c5-N1</code> (<code>occupancy.jsonl</code>): E1's "50-file" cache averaged 141 files and peaked at 389. Once C1 finished its requests (about 50 s in), the next clean-up brought it to exactly 50.</figcaption>
+</figure>
+
+<h3>Why it matters: the delay profile changes the effective cache size</h3>
+<p>Under N1 the requests are fast, so many MISSes pile up between clean-ups. Under N3 each request is slow, so few do. The same "5%" setting is therefore a bigger cache under N1:</p>
+<div class="tablewrap"><table>
+<tr><th>Budget</th><th>Profile</th><th>Mean files</th><th>Peak files</th><th>Settled</th><th>Mean ÷ budget</th></tr>
+<tr><td>5% (50)</td><td>N1</td><td>141</td><td>389</td><td>50</td><td><b>2.81×</b></td></tr>
+<tr><td>5% (50)</td><td>N2</td><td>73</td><td>130</td><td>50</td><td>1.45×</td></tr>
+<tr><td>5% (50)</td><td>N3</td><td>61</td><td>90</td><td>50</td><td>1.21×</td></tr>
+<tr><td>20% (200)</td><td>N1</td><td>266</td><td>509</td><td>203</td><td>1.33×</td></tr>
+<tr><td>20% (200)</td><td>N2</td><td>211</td><td>281</td><td>203</td><td>1.06×</td></tr>
+<tr><td>20% (200)</td><td>N3</td><td>202</td><td>242</td><td>203</td><td>1.01×</td></tr>
+<tr><td>50% (500)</td><td>N1</td><td>456</td><td>779</td><td>508</td><td>0.91×</td></tr>
+<tr><td>50% (500)</td><td>N2</td><td>432</td><td>576</td><td>508</td><td>0.86×</td></tr>
+<tr><td>50% (500)</td><td>N3</td><td>432</td><td>545</td><td>508</td><td>0.86×</td></tr>
+</table></div>
+<p>(The 50% caches average below their budget because they start empty and need most of the run to fill up.) This explains a strange-looking result: at skew 0.8, a 5% cache gets a <b>48.7%</b> hit ratio under N1 but only <b>30.3%</b> under N3. The network delay doesn't change which files are popular. The N1 cache was simply almost 3 times bigger on average.</p>
+
+<div class="box ours"><span class="label">What we decided (and why)</span>
+We could have replaced nginx with a cache that enforces its size strictly. The team decided to <b>keep nginx and measure the overshoot honestly</b>: real CDNs use real software with exactly this kind of behaviour. The runner counts the files in every edge cache every 2 s (<code>occupancy.jsonl</code>), and every result reports the mean and peak next to the budget. When you present hit ratios, always say whether the budget was really held, especially for 5% under N1.</div>
+
+<!-- ============================================================ -->
+<h2 id="m8"><span class="num">21</span>The analysis script (<code>analyze.py</code>)</h2>
+<pre><code>python3 scripts/analyze.py              <span class="c"># all metrics, tables, report.md and plots (plots need matplotlib)</span>
+python3 scripts/analyze.py --no-plots   <span class="c"># standard library only</span>
+python3 scripts/analyze.py crosscheck   <span class="c"># compare captured runs with their logs (needs tshark)</span></code></pre>
+<p>It only <b>reads</b> <code>results/runs/</code> and never changes a raw file. It writes everything to <code>results/analysis/</code>.</p>
+
+<h3>Step 1: one row of numbers per run (<code>run_metrics</code>)</h3>
+<p>From the three client record files, the origin log, <code>summary.json</code> and the DNS events of a run, it computes:</p>
+<div class="tablewrap"><table>
+<tr><th>Metric</th><th>How it is computed</th></tr>
+<tr><td>attempts, succeeded, failed, hash mismatches</td><td>counted from the client records</td></tr>
+<tr><td>p50, p95, mean response time</td><td>over successful attempts only (failures are reported separately); also per client</td></tr>
+<tr><td>hits, misses, hit ratio</td><td>HIT ÷ all successful answers that carried a cache status; also per client (= per edge)</td></tr>
+<tr><td>HIT p50/p95, MISS p50/p95</td><td>the same percentiles, split by cache status</td></tr>
+<tr><td>origin requests, origin bytes</td><td>lines in the origin log whose request ID starts with this run's ID (so health probes and smoke tests are never counted)</td></tr>
+<tr><td>request offload (and %)</td><td>origin requests in the <b>matched direct run</b> (same skew, seed and profile) − origin requests in this run</td></tr>
+<tr><td>bytes offload (and %)</td><td>bytes the direct run sent for the requests this run <b>delivered</b> − all bytes this run took from the origin</td></tr>
+<tr><td>DNS lookups, DNS p50/p95, DNS correctness</td><td>from the records and the DNS event log</td></tr>
+<tr><td>occupancy mean, peak, settled</td><td>from <code>summary.json</code>, compared with the nominal budget</td></tr>
+<tr><td>failover times (fail runs)</td><td>exclusion, fallback answer, first fallback success, restore, and origin fetches done for requests that were never delivered</td></tr>
+</table></div>
+
+<div class="box warn"><span class="label">Why offload is measured so carefully</span>
+A CDN that fails to deliver a file also doesn't ask the origin for it. Counted naively, failures would look like "offload". So bytes offload only gives credit for files that were actually <b>delivered</b>, and origin fetches done for requests that later failed count against the CDN. In healthy runs every request succeeded and every file is 64 KiB, so request offload = bytes offload = hit ratio. They differ only in the fail runs.</div>
+
+<h3>Step 2: group the three seeds (<code>aggregate</code>)</h3>
+<p>Runs with the same mode, skew, cache size and profile are one group of 3 (one per seed). For every number it reports the <b>mean</b> and the <b>sample standard deviation</b> (<code>statistics.stdev</code>, which divides by n − 1 because 3 runs are a sample). Percentiles are computed <b>per run first</b>, then averaged. Throwing all 30,000 response times into one pile would hide how much the runs differ.</p>
+
+<h3>Step 3: the outputs</h3>
+<div class="tablewrap"><table>
+<tr><th>File</th><th>What it is</th></tr>
+<tr><td><code>runs.csv</code></td><td>One row per run (117 rows), every metric. Opens in any spreadsheet.</td></tr>
+<tr><td><code>aggregate.csv</code></td><td>One row per group: <code>&lt;metric&gt;_mean</code> and <code>&lt;metric&gt;_sd</code></td></tr>
+<tr><td><code>report.md</code></td><td>All the tables in readable form: run accounting, hit ratio, offload, response times, HIT/MISS split, occupancy, DNS, failover</td></tr>
+<tr><td><code>plots/hit_ratio.png</code></td><td>Hit ratio against cache size, one line per skew, one panel per profile</td></tr>
+<tr><td><code>plots/latency.png</code></td><td>p50 and p95 at skew 0.8: direct against the three cache sizes, per profile</td></tr>
+<tr><td><code>plots/occupancy.png</code></td><td>Mean files held ÷ budget, per size and profile</td></tr>
+<tr><td><code>plots/failover.png</code></td><td>The failover milestones per profile</td></tr>
+<tr><td><code>crosscheck.json</code></td><td>Captured counts against logged counts for the captured runs (all agree)</td></tr>
+</table></div>
+<p>There is no separate offload plot, because in healthy runs offload equals the hit ratio and the plot would be the same picture twice.</p>
+
+<!-- ============================================================ -->
+<h2 id="m9"><span class="num">22</span>Reading the results: hit ratio and offload</h2>
+
+<div class="tablewrap"><table>
+<tr><th>Skew</th><th colspan="3">N1: 5% / 20% / 50%</th><th colspan="3">N3: 5% / 20% / 50%</th></tr>
+<tr><td>0.6</td><td>34.4</td><td>48.4</td><td>66.4</td><td>15.7</td><td>37.5</td><td>61.8</td></tr>
+<tr><td>0.8</td><td>48.7</td><td>60.7</td><td>73.6</td><td>30.3</td><td>52.7</td><td>71.4</td></tr>
+<tr><td>1.0</td><td>65.1</td><td>73.9</td><td>80.6</td><td>50.2</td><td>69.5</td><td>80.2</td></tr>
+</table></div>
+<p class="small">Hit ratio in %, mean of 3 seeds. The standard deviations are all below 1.3 points, so the results are very stable. N2 lies between N1 and N3.</p>
+
+<h3>Three effects explain this whole table</h3>
+<ol>
+  <li><b>Bigger cache → more hits.</b> More of the popular files fit.</li>
+  <li><b>Higher skew → more hits.</b> At skew 1.0 the top 50 files get 60% of requests; at 0.6 only 27% (section 9).</li>
+  <li><b>There is a ceiling: "cold" misses.</b> Every run starts with empty caches, and each edge must MISS at least once for every different file its client asks for. With 3 separate edges, a file popular with all three clients is fetched up to 3 times. This puts a hard limit on the hit ratio, even with an infinite cache:</li>
+</ol>
+<div class="tablewrap"><table>
+<tr><th>Skew</th><th>Different files per client (seed 42)</th><th>Best possible hit ratio (1 − different files ÷ 10,000)</th><th>Our 50% cache (N3)</th></tr>
+<tr><td>0.6</td><td>887, 885, 877</td><td>73.5%</td><td>61.8%</td></tr>
+<tr><td>0.8</td><td>793, 778, 778</td><td>76.5%</td><td>71.4%</td></tr>
+<tr><td>1.0</td><td>651, 627, 622</td><td>81.0%</td><td>80.2%</td></tr>
+</table></div>
+<p>At skew 1.0, a 50% cache already gets within 1 point of the best possible result. Most of what it misses are files asked for for the first time.</p>
+
+<p><b>Offload</b> follows directly: every direct run sends all 10,000 requests to the origin, and every CDN HIT is one request the origin never sees. So a 50% cache at skew 0.8 takes about 72% of the work off the origin, and even the smallest cache at the lowest skew (5%, 0.6, N3) still removes 16%. In all 81 healthy CDN runs the origin's request count equals the number of MISSes exactly, and the packet captures confirm it. (Four fail runs show one extra origin request: E1 fetched a file for a request that was in flight when it was unplugged, so it was never delivered.)</p>
+
+<!-- ============================================================ -->
+<h2 id="m10"><span class="num">23</span>Reading the results: response time</h2>
+
+<h3>HITs, MISSes and direct (skew 0.8, 20% cache, ms)</h3>
+<div class="tablewrap"><table>
+<tr><th>Profile</th><th>HIT p50</th><th>MISS p50</th><th>Direct p50</th><th>Expected HIT / MISS / direct RTT (C2)</th></tr>
+<tr><td>N1</td><td>6.9</td><td>33.8</td><td>21.1</td><td>6 / 32 / 20</td></tr>
+<tr><td>N2</td><td>21.0</td><td>142.1</td><td>101.3</td><td>20 / 140 / 100</td></tr>
+<tr><td>N3</td><td>41.0</td><td>282.3</td><td>201.3</td><td>40 / 280 / 200</td></tr>
+</table></div>
+<p>The measured medians match the delay arithmetic almost exactly (C2's edge is the middle one, so its numbers are close to the overall median): HIT = 2 × edge delay, MISS = 2 × edge + 2 × (edge + origin), direct = 2 × origin. A few extra milliseconds go on sending 64 KiB and on nginx's work.</p>
+
+<h3>Why the CDN's p50 jumps around</h3>
+<p>CDN response times have <b>two humps</b>: a fast one (HITs) and a slow one (MISSes), with almost nothing in between. The median is wherever the 50% line falls. If 48% of requests hit, the median is a MISS time; if 52% hit, it is a HIT time. That is why at N3, skew 0.8, the CDN p50 is 263 ms with a 5% cache but 81 ms with a 20% cache. The <b>mean</b> changes smoothly, so the report gives both:</p>
+<div class="tablewrap"><table>
+<tr><th>Mean response time, skew 0.8</th><th>Direct</th><th>CDN 5%</th><th>CDN 20%</th><th>CDN 50%</th></tr>
+<tr><td>N1</td><td>21.2</td><td>20.9</td><td>17.6</td><td>14.0</td></tr>
+<tr><td>N2</td><td>101.6</td><td>109.0</td><td>83.0</td><td>61.2</td></tr>
+<tr><td>N3</td><td>202.1</td><td>234.8</td><td>173.8</td><td>130.5</td></tr>
+</table></div>
+
+<h3>The honest conclusions</h3>
+<ul>
+  <li><b>A CDN is only faster on average when its hit ratio is high enough.</b> From the arithmetic: CDN mean = 2e + (1 − h) × 2(e + o) and direct = 2o, where e and o are the edge and origin delays and h is the hit ratio. So the CDN wins only when <b>h &gt; 2e ÷ (e + o)</b>. For E2 under N2 that is 2 × 10 ÷ 60 = 33%. With a 5% cache at skew 0.8, N2 and N3 are <b>slower</b> than going direct.</li>
+  <li><b>The p95 of the CDN is always worse than direct</b>, in every profile, because the slowest 5% of requests are always MISSes, and a MISS is slower than direct.</li>
+  <li><b>The clients near their edge benefit most.</b> At N3 (skew 0.8, 20% cache), C1 (edge 10 ms away) averages 128 ms and C3 (edge 40 ms away) 233 ms, against 202 ms direct.</li>
+  <li><b>Bigger cache and higher skew help both latency and offload.</b> At skew 1.0 and 50%, the mean is about 45% below direct under N3 (112 ms vs 202 ms).</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="m11"><span class="num">24</span>What is left for you in Phase 7</h2>
+<ul>
+  <li><b>The results chapter of the report</b>: the hit ratio table and <code>hit_ratio.png</code>, the latency table and <code>latency.png</code>, the occupancy table and <code>occupancy.png</code>, with the explanations from sections 20–23 (ceiling, overshoot, bimodal p50, MISS cost).</li>
+  <li><b>Limitations</b>: nginx's lazy size enforcement, only 3 seeds, one laptop, fixed (not measured) nearest-edge policy, no packet loss tested, delay added only at R2.</li>
+  <li>Make sure every number in the report can be traced to a run ID and to <code>results/analysis/</code> (the Phase 6 acceptance rule).</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="m12"><span class="num">25</span>Your command cheat sheet</h2>
+<pre><code><span class="c"># Catalogue</span>
+python3 -m src.workload.catalogue generate --seed 42 --output-dir data
+python3 -m src.workload.catalogue verify --manifest data/catalogue-manifest.json --data-dir data
+
+<span class="c"># Lab with a chosen cache size</span>
+sudo EDGE_CACHE=20 bash scripts/reset_lab.sh
+
+<span class="c"># Talk to the edge and the origin from C1</span>
+sudo ip netns exec mcdn26-c1 curl -sI http://10.26.110.10/objects/obj-0500
+sudo ip netns exec mcdn26-c1 curl -s http://10.26.40.10/objects/obj-0001 | sha256sum
+
+<span class="c"># Look inside nginx</span>
+docker compose exec e1 nginx -T | grep proxy_cache_path          <span class="c"># the active cache size</span>
+docker compose exec e1 tail -n 3 /var/log/nginx/edge-access.json
+docker compose exec origin tail -n 3 /var/log/nginx/origin-access.json
+docker compose exec e1 find /var/cache/nginx/edge -type f | wc -l   <span class="c"># files in E1's cache now</span>
+
+<span class="c"># Full check of caching, 304 and DNS</span>
+sudo bash scripts/smoke_check.sh
+
+<span class="c"># Analysis</span>
+python3 scripts/analyze.py && python3 scripts/analyze.py crosscheck
+python3 -m unittest tests.test_catalogue tests.test_analyze -v</code></pre>
+
+<!-- ============================================================ -->
+<h2 id="m13"><span class="num">26</span>Questions you may be asked in the viva</h2>
+
+<details><summary>What is the difference between a HIT, a MISS and REVALIDATED?</summary>
+<p>HIT: the edge had a fresh copy and answered alone. MISS: it had no copy, fetched the file from the origin, stored it and answered. REVALIDATED: it had a stale copy, asked the origin "has it changed?" with If-None-Match, got 304 Not Modified, and served its copy. In the experiments, files stay fresh for a day, so only HIT and MISS occur.</p></details>
+
+<details><summary>What does an ETag do?</summary>
+<p>It is a fingerprint of one version of a file. A cache sends it back in If-None-Match; if it still matches, the origin answers 304 with no body, saving the full download.</p></details>
+
+<details><summary>Why is the cache key only <code>$uri</code>?</summary>
+<p>So every request for the same path finds the same copy, whatever the host header or query string. In our lab each path is exactly one file, so this is the simplest correct key.</p></details>
+
+<details><summary>Why are the edges' caches independent, and what does that cost?</summary>
+<p>Each edge is a separate server with its own volume, like a real CDN in different cities, and the project rules require it. The cost: a file popular with all clients is fetched from the origin by every edge once. That is part of why the hit ratio can't pass about 73–81%.</p></details>
+
+<details><summary>Why did a 5% cache score higher under N1 than under N3?</summary>
+<p>nginx removes extra files only when its cache manager runs, up to every 10 s. Under N1 requests are fast, so many new files arrive between clean-ups: the "50-file" cache averaged 141 files. Under N3 it averaged 61. A bigger real cache gives more hits. We measured and report this occupancy for every run.</p></details>
+
+<details><summary>Why is a MISS slower than going direct?</summary>
+<p>A MISS adds the client-to-edge round trip to the edge-to-origin round trip, and the edge-to-origin path crosses both the edge's and the origin's delayed links. Direct only crosses the origin link. For C2 under N2: about 140 ms against 100 ms.</p></details>
+
+<details><summary>Why report the mean as well as p50?</summary>
+<p>Response times have two clusters (HIT and MISS). When the hit ratio is near 50%, the median jumps from one cluster to the other with tiny changes, and can differ a lot between seeds. The mean moves smoothly and shows the real trend.</p></details>
+
+<details><summary>How do you compute origin offload, and why does it equal the hit ratio?</summary>
+<p>Origin requests in the matched direct run (always 10,000) minus origin requests in the CDN run. Every non-HIT reaches the origin once and every HIT doesn't, so offload = HITs = the hit ratio. Bytes offload only credits files that were actually delivered, so failures can't count as savings.</p></details>
+
+<details><summary>How do you know the logs are right?</summary>
+<p>Three independent sources agree: the client's records, nginx's logs (origin requests = MISS count in every CDN run), and the packet captures (HIT/MISS headers and origin GETs counted by tshark match exactly in all three captured runs). Also, every body's SHA-256 was checked: 0 mismatches in 1,170,000 requests.</p></details>
+
+<details><summary>Why mean ± sample standard deviation over 3 seeds?</summary>
+<p>The course asks for at least three repetitions. Each seed is a different random request list, so the spread shows how much the result depends on luck. Our hit ratios vary by about 1 point or less, so the conclusions are stable.</p></details>
+<footer>Mini-CDN (Project 26), FAST-NUCES Karachi, Fall 2026. Team: Muhammad Ibrahim (24K-0649), Muhammad Hasnain Siddiqui (24K-0516), Obaid Ullah (24K-0793). All numbers come from our own 117 runs in <code>results/</code>.</footer>
+</div>
+</body>
+</html>
