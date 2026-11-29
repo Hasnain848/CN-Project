@@ -1,6 +1,6 @@
 # Project phases and implementation plan
 
-Status (2026-11-27): Phases 0-4 validated on the lab laptop (Fedora 44, Docker CE 29.10); Phase 5 validated; Phases 6-7 not started. Check items only when their evidence exists. See [CONTEXT.md](CONTEXT.md) for constraints and unresolved choices.
+Status (2026-11-29): Phases 0-6 validated on the lab laptop (Fedora 44, Docker CE 29.10); Phase 7 not started. Check items only when their evidence exists. See [CONTEXT.md](CONTEXT.md) for constraints and unresolved choices.
 
 ## Phase roadmap
 
@@ -12,7 +12,7 @@ Status (2026-11-27): Phases 0-4 validated on the lab laptop (Fedora 44, Docker C
 | 3 - DNS and health | Direct each client group to a healthy edge | Subnet-based DNS redirector with fallback | Validated |
 | 4 - Workload clients | Generate repeatable traffic and record every attempt | Seeded schedules and direct/CDN clients | Validated |
 | 5 - Integrated experiments | Control delays, failures, resets, and evidence collection | Experiment runner passing three smoke scenarios | Validated |
-| 6 - Evaluation | Measure and compare the completed system | 117 runs, validated metrics, tables, and plots | Not started |
+| 6 - Evaluation | Measure and compare the completed system | 117 runs, validated metrics, tables, and plots | Validated |
 | 7 - Submission | Make the project reproducible and ready to demonstrate | Final report, evidence package, README, and live demo | Not started |
 
 Work through the phases in this order. Workload schedule generation in Phase 4 can be developed alongside Phases 2-3, but its full client validation requires those services. The first integrated POC is complete at the end of Phase 5; full evaluation and submission follow in Phases 6-7.
@@ -126,11 +126,11 @@ Goal: measure the project's benefits and limitations using the required experime
 
 Deliverables: raw artifacts for 117 runs, analysis scripts, per-run and aggregate metrics, plots, and a record of invalid runs or limitations.
 
-- [ ] Run 27 direct-origin, 81 healthy-CDN, and 9 failure experiments.
-- [ ] Compute metrics according to [EXPERIMENTS.md](docs/EXPERIMENTS.md), retaining error counts and denominators.
-- [ ] Report per-run values plus mean and sample standard deviation across repetitions.
-- [ ] Produce tables/plots for capacity/skew, latency, origin offload, DNS correctness, and failure timelines.
-- [ ] Cross-check representative metrics against raw logs and packet traces.
+- [x] Run 27 direct-origin, 81 healthy-CDN, and 9 failure experiments. (`results/runs/`; all 117 valid, 14.2 h of run time; 5 seed-42 runs re-run on 2026-11-29, see the progress log)
+- [x] Compute metrics according to [EXPERIMENTS.md](docs/EXPERIMENTS.md), retaining error counts and denominators. (`scripts/analyze.py` → `results/analysis/runs.csv`)
+- [x] Report per-run values plus mean and sample standard deviation across repetitions. (`aggregate.csv`, `report.md`)
+- [x] Produce tables/plots for capacity/skew, latency, origin offload, DNS correctness, and failure timelines. (`report.md`, `plots/`; offload equals the hit ratio in healthy runs, so it is a table only)
+- [x] Cross-check representative metrics against raw logs and packet traces. (`analyze.py crosscheck` → `results/analysis/crosscheck.json`: the c5-N1, c20-N2 and c20-N3 captures agree exactly with the logs)
 
 Acceptance: all reported measurements can be traced to a run ID and reproduced from saved raw artifacts.
 
@@ -165,3 +165,5 @@ Acceptance: another group can reproduce the setup and experiments using the deli
 | 2026-11-27 | Phase 5 code: `lab.py shape` (R2 netem egress + IFB ingress, origin filtered by address so DNS stays unshaped), per-run cache budget via `EDGE_CACHE` and `configs/nginx/cache/`, DNS `--events` JSON log, `scripts/experiment.py` (run/matrix/check), `tests/test_experiment.py` | 97/97 unit tests pass. The Phase 4 CDN run's 2,349 MISSes equalled the distinct objects requested (793+778+778), so the 2.5 s run never evicted: nginx 1.27.5's cache manager checks `max_size` at most every 10 s. Decision: keep nginx, sample occupancy every 2 s and report it |
 | 2026-11-27 | Phase 5 first lab runs (N1, seed 42, skew 0.8) | `cdn-...-c5-N1-L200`: 600/600, hit ratio 34.3%, 394 origin requests = non-HITs, 5% caches peaked at 129-135 files and settled to 50. `direct-...-N1`: 10,000/10,000, 10,000 origin requests, p50 21.1 ms, p95 21.4 ms. Short run superseded by the full runs below |
 | 2026-11-27 | Phase 5 validated: the three acceptance runs (N1, seed 42, skew 0.8) are complete and correlated | `cdn-...-c5-N1 --capture`: 10,000/10,000, hit ratio 48.4%, 5,162 origin requests = MISS count. The captures agree: 4,838 HIT and 5,162 MISS headers on R1's transit link, 5,162 edge-to-origin GETs on s40, DNS answers per subnet with TTL 5, 0 packets dropped. 5% caches averaged 141-151 files (peak 372) and settled to 50. `fail-...-c20-N1`: 9,994/10,000 (6 C1 timeouts), E1 unplugged at completion 5,000; first failed probe +0.53 s, exclusion +3.60 s, C1's first E2 answer +8.01 s, first C1 success via E2 +8.03 s; restored 1.10 s after replug. The 8 s gap = the 3 s timeout of the in-flight request, then C1 re-resolved at +3.00 s, 0.6 s before exclusion, and kept E1 for the 5 s TTL (five 1 s connect timeouts). 20% caches averaged 247-282 files (peak 563) |
+| 2026-11-28 | Phase 6: full matrix run (`experiment.py matrix`, 2026-11-27 17:23 to 2026-11-28 14:19 UTC, one 6.8 h pause), `scripts/analyze.py` and `tests/test_analyze.py` | 117/117 valid, 1,170,000 attempts, 57 failed (all C1 timeouts in the 9 failure runs, 6-8 each), 0 hash mismatches, DNS 16,616/16,616 policy-correct. Hit ratio rises with budget and skew (N3: 15.7% at 5%/0.6 to 80.2% at 50%/1.0). Small budgets score higher under N1 than N3 because nginx's overshoot is larger there (5% caches averaged 2.8x budget at N1, 1.2x at N3). A MISS is slower than going direct (it crosses the edge link and the origin link), so CDN p95 exceeds direct p95 in every profile. Failover: exclusion 3.9-4.7 s, C1's first success via E2 at 8.0-8.8 s (3 s timeout + 5 s TTL), restore 1.7-1.8 s. Three failure runs log one extra origin fetch: a request in flight to E1 at the unplug. 102/102 unit tests pass |
+| 2026-11-29 | Phase 6 validated: re-ran the 3 seed-42 N1 runs that predated 904422d (direct, cdn-c5 with capture, fail-c20) and cdn-c20-N2/N3 with capture, all `--replace` (old runs kept in `results/runs/_superseded/`); re-ran `analyze.py` and `crosscheck` | All 5 valid. They record `git_dirty: true` at 904422d because only `scripts/analyze.py`, its test and docs were uncommitted; the runner, client, DNS and configs were unchanged. Captures agree exactly with the logs: c5-N1 4,828 HIT / 5,172 MISS, c20-N2 5,354 / 4,646, c20-N3 5,216 / 4,784; origin GETs on s40 equal the MISS count; DNS answers per subnet correct. 102/102 unit tests pass |

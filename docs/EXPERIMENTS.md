@@ -1,6 +1,6 @@
 # Experiment and evidence plan
 
-Status: planned; no runs or measurements exist. Numeric controls below come from the supplied proposal; they are not measured results.
+Status (2026-11-28): all 117 runs are complete and valid (`results/runs/`); results are in `results/analysis/report.md`, produced by `scripts/analyze.py`. The controls below come from the proposal; the measured outcomes are in the report.
 
 ## Workload controls
 

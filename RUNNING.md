@@ -223,6 +223,33 @@ sudo python3 scripts/experiment.py matrix --max-runs 5   # or a few at a time
 
 The order is shuffled (always the same way) so slow and fast runs are mixed. You can stop it with Ctrl+C at any time; the next `matrix` call skips the runs that are already valid. Each repetition uses a different seed: 42, 137 and 2026.
 
+## Analyse the results (Phase 6)
+
+After the runs, one command turns them into tables and charts. It doesn't need `sudo` or the lab, and takes about 20 seconds:
+
+```bash
+python3 scripts/analyze.py
+```
+
+It writes to `results/analysis/`:
+
+| File | What it holds |
+|---|---|
+| `report.md` | All the result tables, ready to copy into the report: hit ratio, origin offload, response times, cache occupancy, DNS correctness, failover timings |
+| `runs.csv` | One row per run, every metric. Open it in a spreadsheet. |
+| `aggregate.csv` | One row per setting: the mean and spread over the three seeds |
+| `plots/*.png` | Charts: hit ratio, response time, cache occupancy, failover |
+
+If a run is missing or invalid, it says so at the end and in `report.md`.
+
+**Check results against packet captures.** Runs made with `--capture` can be compared with their own logs (needs `tshark`, from `wireshark-cli`):
+
+```bash
+python3 scripts/analyze.py crosscheck
+```
+
+For each captured run it counts the HIT and MISS headers, the origin requests and the DNS answers on the wire, and prints `"agree": true` when they match the logs.
+
 ## Handy commands for a demo
 
 Run any command "inside" a machine by putting `sudo ip netns exec mcdn26-<name>` in front of it. The names are `c1`, `c2`, `c3`, `r1`, `r2`, `e1`, `e2`, `e3`, `origin` and `dns`.
@@ -279,7 +306,7 @@ These check the code's logic without starting the lab. They don't need `sudo`.
 python3 -m unittest discover -s tests
 ```
 
-All 97 tests should pass. Some lines saying `ERROR: HASH` or `ERROR: MISSING` are expected; those tests damage files on purpose.
+All 102 tests should pass. Some lines saying `ERROR: HASH` or `ERROR: MISSING` are expected; those tests damage files on purpose.
 
 ## When something goes wrong
 
