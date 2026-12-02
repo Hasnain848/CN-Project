@@ -572,9 +572,12 @@ DNS only changes <b>future</b> answers. A client that already has an answer keep
   <li><b>The origin gets much less work.</b> The offload equals the hit ratio: a 50% cache at skew 0.8 removes about 72% of the origin's requests.</li>
   <li><b>HITs are very fast, MISSes are slower than going direct.</b> Under N3, a HIT's p50 is 41 ms, a MISS's is 282 ms, and going direct takes 201 ms.</li>
   <li><b>So the CDN only wins when enough requests hit.</b> Under N3, the mean response time with a 50% cache is 112–153 ms, against 202 ms direct. With a 5% cache at skew 0.6 it is 280 ms, <b>worse</b> than direct. The p95 of the CDN is always worse than direct, because the slowest 5% are MISSes.</li>
-  <li><b>Failover works but costs about 8 s</b> for the affected clients (3 s timeout + 5 s TTL).</li>
+  <li><b>Failover works but costs about 8 s</b> for the affected clients (3 s timeout + 5 s TTL). In two runs it took 9 and 10 s: C1 asked DNS again just <i>before</i> E1 was excluded (once only 40 ms before), got E1 again, and kept that answer for another full TTL. The rule: a client moves one TTL after its last DNS lookup before the exclusion.</li>
   <li><b>nginx's cache is sometimes bigger than its limit.</b> It only checks its size every 10 s, so when requests arrive quickly (N1) a "50-file" cache held 141 files on average. That makes small caches look better under N1 than N3. Hasnain's part explains this.</li>
+  <li><b>A simple rule predicts when the CDN pays off.</b> With <i>d<sub>E</sub></i> the delay on the edge's link and <i>d<sub>O</sub></i> on the origin's, the CDN's mean beats going direct when the hit ratio is above 2&nbsp;<i>d<sub>E</sub></i>&nbsp;/&nbsp;(<i>d<sub>E</sub></i>&nbsp;+&nbsp;<i>d<sub>O</sub></i>). Under N2 and N3 that is 18% for E1, 33% for E2 and 57% for E3. It was right for 236 of 243 client-runs. So <b>where an edge is matters as much as how big its cache is</b>.</li>
+  <li><b>TCP adds round trips you can see.</b> A HIT on a brand-new connection takes 4 round trips instead of 1 (the handshake, then 3 rounds of TCP slow start to send 64 KiB). Our client opens a new connection every 5 s (at each TTL expiry), so about 6% of requests pay this. It also explains why the 5% cache's p95 under N3 is 443 ms instead of 363 ms.</li>
 </ol>
+<div class="box tip"><span class="label">Where these are in the report</span>The technical report (<code>report/</code>, 10 pages) has all of these with tables and plots: Section VII (results) and Section VIII (discussion: the pay-off rule, TTL and failover, limitations).</div>
 
 <!-- ============================================================ -->
 <h2 id="t13"><span class="num">13</span>The project's files and who owns what</h2>
@@ -592,8 +595,23 @@ DNS only changes <b>future</b> answers. A client that already has an answer keep
 <tr><td><code>src/workload/scheduler.py</code></td><td>Makes Zipf schedules and runs the clients</td><td>Obaid</td></tr>
 <tr><td><code>scripts/experiment.py</code></td><td>Runs one experiment or all 117</td><td>Obaid (packet capture and E1 unplug: Ibrahim)</td></tr>
 <tr><td><code>scripts/reset_lab.sh</code>, <code>stop_lab.sh</code>, <code>smoke_check.sh</code>, <code>run_workload.sh</code></td><td>Helper scripts to reset, stop, test and run</td><td>shared</td></tr>
-<tr><td><code>tests/</code></td><td>102 automatic tests (<code>python3 -m unittest discover -s tests</code>)</td><td>shared</td></tr>
-<tr><td><code>RUNNING.md</code></td><td>Step-by-step guide to running everything</td><td>shared</td></tr>
+<tr><td><code>scripts/evidence.py</code>, <code>evidence/</code></td><td>Cuts the small <code>.pcapng</code> excerpts and holds them with the annotated screenshots</td><td>Ibrahim</td></tr>
+<tr><td><code>scripts/demo.sh</code>, <code>docs/DEMO.md</code></td><td>The 9-step live demo and its runbook</td><td>shared</td></tr>
+<tr><td><code>src/dashboard/</code></td><td>Optional read-only web page for the demo (FastAPI)</td><td>shared</td></tr>
+<tr><td><code>scripts/package.sh</code></td><td>Builds the submission zip and tests it</td><td>shared</td></tr>
+<tr><td><code>tests/</code></td><td>129 automatic tests (<code>python3 -m unittest discover -s tests</code>)</td><td>shared</td></tr>
+<tr><td><code>README.md</code>, <code>RUNNING.md</code></td><td>Overview; step-by-step guide to running everything</td><td>shared</td></tr>
+<tr><td><code>report/</code></td><td>The technical report (LaTeX); build with <code>latexmk main.tex</code> inside it</td><td>shared</td></tr>
+</table></div>
+
+<h3>The submission, and who presents which part</h3>
+<p>Three things go in: the <b>code zip</b> (made by <code>bash scripts/package.sh</code>: code, configs, tests, <code>RUNNING.md</code>, the packet excerpts in <code>evidence/</code> and the result tables in <code>results/analysis/</code>), the <b>technical report</b> (PDF), and the <b>live demo</b> (<code>sudo bash scripts/demo.sh</code>). The report's sections line up with our parts:</p>
+<div class="tablewrap"><table>
+<tr><th>Report section</th><th>What it covers</th><th>Presented by</th></tr>
+<tr><td>III Design (Figs. 1-2), IV-A/B, VI</td><td>Topology, addressing, routing tables and traceroute, delay shaping, packet evidence</td><td>Ibrahim</td></tr>
+<tr><td>IV-C, VII-A/B/E, VIII-A</td><td>Caching set-up, hit ratio, offload, response time, cache occupancy, the pay-off rule</td><td>Hasnain</td></tr>
+<tr><td>IV-D/E/F, V, VII-C/D, VIII-B</td><td>DNS redirector, workload and runner, method, DNS correctness, failover and the TTL</td><td>Obaid</td></tr>
+<tr><td>I, II, VIII-C/D, IX</td><td>Introduction, background, limitations, lessons, conclusion</td><td>everyone</td></tr>
 </table></div>
 
 <h3>Words to know (quick list)</h3>
@@ -956,6 +974,14 @@ A long matrix should be run as <code>sudo systemd-inhibit python3 scripts/experi
   <li><b>Workload accounting:</b> 1,170,000 attempts across 117 runs. Every client produced exactly its share, no duplicate IDs, 0 hash mismatches. The only 57 failures were C1's in the 9 fail runs (6–8 each), exactly the ones the timeout + TTL story predicts.</li>
   <li><b>Schedules:</b> regenerating any schedule from its seed gives a byte-identical file.</li>
 </ul>
+
+<h3>Your part of the report</h3>
+<p>Your work is in Sections IV-D (DNS redirector), IV-E (workload generator and client), IV-F (experiment runner), V (method: run matrix, metrics, validity checks), VII-C (DNS routing) and VII-D (failover, Table VIII and Fig. 7), plus VIII-B (the TTL discussion). Two things there are new since the analysis:</p>
+<ul>
+  <li><b>Why 9 and 10 s in two runs.</b> C1 keeps an answer for 5 s after its lookup. If its last lookup before the exclusion happens late (in run <code>fail-z0.8-s2026-c20-N3</code> it was at 5.00 s, and E1 was excluded at 5.04 s, 40 ms later), it gets E1 again and keeps it until 10 s. General rule: a client moves one TTL after its last lookup before the exclusion, so the outage can reach detection time + TTL.</li>
+  <li><b>How to make failover faster</b> (a likely viva question): a shorter TTL (costs more DNS queries, cheap here), faster detection (risks excluding an edge for one lost probe), or a client that asks DNS again after a connection failure. That last one is not a hidden retry, because the failed attempt is still counted.</li>
+</ul>
+<p><b>Left for you:</b> read the whole report once, and be ready to walk through one run folder (<code>results/runs/&lt;run-id&gt;/</code>) and its <code>validation.json</code>.</p>
 
 <!-- ============================================================ -->
 <h2 id="m13"><span class="num">26</span>Your command cheat sheet</h2>

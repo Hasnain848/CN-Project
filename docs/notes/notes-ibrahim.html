@@ -112,7 +112,7 @@ footer { margin-top: 60px; color: var(--soft); font-size: .88rem; border-top: 1p
   <p>Your role: <b>topology, routing, impairments and packet captures</b></p>
   <p>Part 1 explains the theory from zero and is the same for all three of us. Part 2 is only about your part of the project: the network.</p>
 </header>
-<nav class="toc"><h2>Contents</h2><ol><li><a href="#t1">The problem a CDN solves</a></li><li><a href="#t2">Computer network basics</a></li><li><a href="#t3">A fake network inside Linux</a></li><li><a href="#t4">Our network map</a></li><li><a href="#t5">HTTP</a></li><li><a href="#t6">Caching</a></li><li><a href="#t7">DNS</a></li><li><a href="#t8">Health checks and failover</a></li><li><a href="#t9">The workload (Zipf)</a></li><li><a href="#t10">Experiments and measurements</a></li><li><a href="#t11">The life of one request</a></li><li><a href="#t12">What we found</a></li><li><a href="#t13">Files, owners and word list</a></li><li><a href="#m1">Your job</a></li><li><a href="#m2">The addressing plan</a></li><li><a href="#m3">How lab.py up builds it</a></li><li><a href="#m4">Safety features</a></li><li><a href="#m5">doctor, probe, verify</a></li><li><a href="#m6">Adding delay with tc</a></li><li><a href="#m7">Unplugging E1</a></li><li><a href="#m8">Packet captures</a></li><li><a href="#m9">Phase 7 to-do</a></li><li><a href="#m10">Cheat sheet and errors</a></li><li><a href="#m11">Viva questions</a></li></ol></nav>
+<nav class="toc"><h2>Contents</h2><ol><li><a href="#t1">The problem a CDN solves</a></li><li><a href="#t2">Computer network basics</a></li><li><a href="#t3">A fake network inside Linux</a></li><li><a href="#t4">Our network map</a></li><li><a href="#t5">HTTP</a></li><li><a href="#t6">Caching</a></li><li><a href="#t7">DNS</a></li><li><a href="#t8">Health checks and failover</a></li><li><a href="#t9">The workload (Zipf)</a></li><li><a href="#t10">Experiments and measurements</a></li><li><a href="#t11">The life of one request</a></li><li><a href="#t12">What we found</a></li><li><a href="#t13">Files, owners and word list</a></li><li><a href="#m1">Your job</a></li><li><a href="#m2">The addressing plan</a></li><li><a href="#m3">How lab.py up builds it</a></li><li><a href="#m4">Safety features</a></li><li><a href="#m5">doctor, probe, verify</a></li><li><a href="#m6">Adding delay with tc</a></li><li><a href="#m7">Unplugging E1</a></li><li><a href="#m8">Packet captures</a></li><li><a href="#m9">Phase 7: evidence</a></li><li><a href="#m10">Cheat sheet and errors</a></li><li><a href="#m11">Viva questions</a></li></ol></nav>
 <div class="box tip"><span class="label">How to read these notes</span>
 Read Part 1 in order: every word is explained before it is used. Blue boxes define a word, green boxes say how our project does it, purple boxes give an everyday example, amber boxes are tips and red boxes are warnings. The commands in grey boxes are real and can be copied. Commands that start with <code>sudo</code> need the lab laptop.</div>
 <div class="part" id="part1">
@@ -572,9 +572,12 @@ DNS only changes <b>future</b> answers. A client that already has an answer keep
   <li><b>The origin gets much less work.</b> The offload equals the hit ratio: a 50% cache at skew 0.8 removes about 72% of the origin's requests.</li>
   <li><b>HITs are very fast, MISSes are slower than going direct.</b> Under N3, a HIT's p50 is 41 ms, a MISS's is 282 ms, and going direct takes 201 ms.</li>
   <li><b>So the CDN only wins when enough requests hit.</b> Under N3, the mean response time with a 50% cache is 112–153 ms, against 202 ms direct. With a 5% cache at skew 0.6 it is 280 ms, <b>worse</b> than direct. The p95 of the CDN is always worse than direct, because the slowest 5% are MISSes.</li>
-  <li><b>Failover works but costs about 8 s</b> for the affected clients (3 s timeout + 5 s TTL).</li>
+  <li><b>Failover works but costs about 8 s</b> for the affected clients (3 s timeout + 5 s TTL). In two runs it took 9 and 10 s: C1 asked DNS again just <i>before</i> E1 was excluded (once only 40 ms before), got E1 again, and kept that answer for another full TTL. The rule: a client moves one TTL after its last DNS lookup before the exclusion.</li>
   <li><b>nginx's cache is sometimes bigger than its limit.</b> It only checks its size every 10 s, so when requests arrive quickly (N1) a "50-file" cache held 141 files on average. That makes small caches look better under N1 than N3. Hasnain's part explains this.</li>
+  <li><b>A simple rule predicts when the CDN pays off.</b> With <i>d<sub>E</sub></i> the delay on the edge's link and <i>d<sub>O</sub></i> on the origin's, the CDN's mean beats going direct when the hit ratio is above 2&nbsp;<i>d<sub>E</sub></i>&nbsp;/&nbsp;(<i>d<sub>E</sub></i>&nbsp;+&nbsp;<i>d<sub>O</sub></i>). Under N2 and N3 that is 18% for E1, 33% for E2 and 57% for E3. It was right for 236 of 243 client-runs. So <b>where an edge is matters as much as how big its cache is</b>.</li>
+  <li><b>TCP adds round trips you can see.</b> A HIT on a brand-new connection takes 4 round trips instead of 1 (the handshake, then 3 rounds of TCP slow start to send 64 KiB). Our client opens a new connection every 5 s (at each TTL expiry), so about 6% of requests pay this. It also explains why the 5% cache's p95 under N3 is 443 ms instead of 363 ms.</li>
 </ol>
+<div class="box tip"><span class="label">Where these are in the report</span>The technical report (<code>report/</code>, 10 pages) has all of these with tables and plots: Section VII (results) and Section VIII (discussion: the pay-off rule, TTL and failover, limitations).</div>
 
 <!-- ============================================================ -->
 <h2 id="t13"><span class="num">13</span>The project's files and who owns what</h2>
@@ -592,8 +595,23 @@ DNS only changes <b>future</b> answers. A client that already has an answer keep
 <tr><td><code>src/workload/scheduler.py</code></td><td>Makes Zipf schedules and runs the clients</td><td>Obaid</td></tr>
 <tr><td><code>scripts/experiment.py</code></td><td>Runs one experiment or all 117</td><td>Obaid (packet capture and E1 unplug: Ibrahim)</td></tr>
 <tr><td><code>scripts/reset_lab.sh</code>, <code>stop_lab.sh</code>, <code>smoke_check.sh</code>, <code>run_workload.sh</code></td><td>Helper scripts to reset, stop, test and run</td><td>shared</td></tr>
-<tr><td><code>tests/</code></td><td>102 automatic tests (<code>python3 -m unittest discover -s tests</code>)</td><td>shared</td></tr>
-<tr><td><code>RUNNING.md</code></td><td>Step-by-step guide to running everything</td><td>shared</td></tr>
+<tr><td><code>scripts/evidence.py</code>, <code>evidence/</code></td><td>Cuts the small <code>.pcapng</code> excerpts and holds them with the annotated screenshots</td><td>Ibrahim</td></tr>
+<tr><td><code>scripts/demo.sh</code>, <code>docs/DEMO.md</code></td><td>The 9-step live demo and its runbook</td><td>shared</td></tr>
+<tr><td><code>src/dashboard/</code></td><td>Optional read-only web page for the demo (FastAPI)</td><td>shared</td></tr>
+<tr><td><code>scripts/package.sh</code></td><td>Builds the submission zip and tests it</td><td>shared</td></tr>
+<tr><td><code>tests/</code></td><td>129 automatic tests (<code>python3 -m unittest discover -s tests</code>)</td><td>shared</td></tr>
+<tr><td><code>README.md</code>, <code>RUNNING.md</code></td><td>Overview; step-by-step guide to running everything</td><td>shared</td></tr>
+<tr><td><code>report/</code></td><td>The technical report (LaTeX); build with <code>latexmk main.tex</code> inside it</td><td>shared</td></tr>
+</table></div>
+
+<h3>The submission, and who presents which part</h3>
+<p>Three things go in: the <b>code zip</b> (made by <code>bash scripts/package.sh</code>: code, configs, tests, <code>RUNNING.md</code>, the packet excerpts in <code>evidence/</code> and the result tables in <code>results/analysis/</code>), the <b>technical report</b> (PDF), and the <b>live demo</b> (<code>sudo bash scripts/demo.sh</code>). The report's sections line up with our parts:</p>
+<div class="tablewrap"><table>
+<tr><th>Report section</th><th>What it covers</th><th>Presented by</th></tr>
+<tr><td>III Design (Figs. 1-2), IV-A/B, VI</td><td>Topology, addressing, routing tables and traceroute, delay shaping, packet evidence</td><td>Ibrahim</td></tr>
+<tr><td>IV-C, VII-A/B/E, VIII-A</td><td>Caching set-up, hit ratio, offload, response time, cache occupancy, the pay-off rule</td><td>Hasnain</td></tr>
+<tr><td>IV-D/E/F, V, VII-C/D, VIII-B</td><td>DNS redirector, workload and runner, method, DNS correctness, failover and the TTL</td><td>Obaid</td></tr>
+<tr><td>I, II, VIII-C/D, IX</td><td>Introduction, background, limitations, lessons, conclusion</td><td>everyone</td></tr>
 </table></div>
 
 <h3>Words to know (quick list)</h3>
@@ -979,25 +997,17 @@ sudo ip netns exec mcdn26-fabric ip link set pe1 up     <span class="c"># plug i
 <p>Tip: right-click a packet → <b>Follow → HTTP Stream</b> shows the whole request and response as text.</p>
 
 <!-- ============================================================ -->
-<h2 id="m9"><span class="num">22</span>What is left for you in Phase 7</h2>
-<p>The course needs <b>.pcapng evidence with annotated screenshots</b>. The captures we have cover DNS, handshakes, MISS/HIT and origin fetches. Two things are not in any capture yet: the <b>304 revalidation</b> and the <b>failover</b> (our fail runs ran without <code>--capture</code>). The easiest way to record both is to capture while the smoke check runs, because it does the 304 demo and the E1 unplug:</p>
-<pre><code>sudo bash scripts/reset_lab.sh                      <span class="c"># fresh lab, DNS running</span>
-sudo mkdir -p captures/demo
-sudo ip netns exec mcdn26-r1 tcpdump -i t0  -n -Z root -s 512 -w captures/demo/r1-t0.pcap &amp;
-sudo ip netns exec mcdn26-r2 tcpdump -i s40 -n -Z root -s 512 -w captures/demo/r2-s40.pcap &amp;
-sudo bash scripts/smoke_check.sh                    <span class="c"># MISS, HIT, 304, DNS per subnet, E1 unplug, SERVFAIL</span>
-sudo pkill tcpdump
-for f in captures/demo/*.pcap; do editcap -F pcapng "$f" "${f%.pcap}.pcapng"; done</code></pre>
-
-<p>Screenshots to take (one per required item from <code>docs/EXPERIMENTS.md</code>), each with arrows or boxes pointing at the IPs, ports, flags and headers:</p>
-<ol>
-  <li>A DNS query from 10.26.10.10 and its answer 10.26.110.10 with TTL 5. Then the same from C2 getting 10.26.120.10.</li>
-  <li>A TCP handshake (SYN, SYN-ACK, ACK) from C1 to E1 port 80, then the GET.</li>
-  <li>A MISS on <code>t0</code> next to its origin GET on <code>s40</code> (same request ID), then a HIT for the same file with no origin GET.</li>
-  <li>The <code>If-None-Match</code> request from the edge and the origin's <code>304 Not Modified</code>.</li>
-  <li>E1 unplugged: repeated SYNs to 10.26.110.10 with no reply, DNS now answering 10.26.120.10, and C1's next request succeeding from E2.</li>
-</ol>
-<p>Also: update the diagram in <code>docs/ARCHITECTURE.md</code> with the real interface names (<code>t0</code>, <code>c10</code>, <code>e110</code>, <code>s40</code>, the fabric and its bridges) and remove the "proposed and untested" line, and run the Phase 1 <code>up → verify → down</code> cycle a second time (the plan asks for two cycles).</p>
+<h2 id="m9"><span class="num">22</span>Phase 7: your evidence, and what is left</h2>
+<p>The packet evidence is done. <code>scripts/evidence.py extract</code> cut two small files out of the big capture of run <code>cdn-z0.8-s42-c20-N2</code>, and you took the Wireshark screenshots:</p>
+<div class="tablewrap"><table>
+<tr><th>File</th><th>What it proves</th></tr>
+<tr><td><code>evidence/01-dns-routing.pcapng</code>, <code>evidence/screenshots/dns.png</code></td><td>C1, C2 and C3 ask the same name and get E1, E2 and E3. The answer comes from UDP port 53, has the AA (authoritative) flag and TTL 5.</td></tr>
+<tr><td><code>evidence/02-http-miss-hit.pcapng</code>, <code>evidence/screenshots/miss-hit.png</code></td><td>C1's DNS lookup, the TCP handshake (SYN, SYN-ACK, ACK) to E1 port 80, the GET answered with MISS after E1 fetches the file from the origin <b>with the same X-Request-ID</b>, and 11 s later a GET for the same file answered with HIT and nothing sent to the origin.</td></tr>
+</table></div>
+<p>The screenshots are numbered (1, 2, 3 ...) and the captions in report Section VI say what each number points at. Learn those captions: they are what the examiner will ask about.</p>
+<div class="box ours"><span class="label">What we chose not to capture</span><b>The 304 revalidation:</b> the smoke check proves it (the edge says <code>REVALIDATED</code> and the origin's log shows <code>304</code>); the report says so. If you want the trace anyway: <code>sudo bash scripts/reset_lab.sh</code>, then <code>sudo python3 scripts/evidence.py live</code> (about 10 s). <b>The failover:</b> shown by the DNS event logs, the failover plot (Fig. 7) and the live demo instead of a trace.</div>
+<p>Also done: the topology diagram with real interface names and ports (report Fig. 1, also built on its own page from <code>report/figures/topology-standalone.tex</code>), the routing tables and traceroute (Fig. 2), and the corrected <code>docs/ARCHITECTURE.md</code>. The "second up/verify cycle" is covered: every one of the 117 runs rebuilt the lab from scratch.</p>
+<p><b>Left for you:</b> rehearse the demo once (<code>sudo bash scripts/demo.sh</code>, about 30 minutes, follow <code>docs/DEMO.md</code>), and push the repository.</p>
 
 <!-- ============================================================ -->
 <h2 id="m10"><span class="num">23</span>Your command cheat sheet</h2>

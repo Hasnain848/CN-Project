@@ -6,19 +6,15 @@ We built a three-edge CDN on one laptop, with DNS request routing, health-checke
 Natural extensions are latency-based edge selection from active probes, anycast with the same edge address advertised over OSPF, a purge API, profiles with loss and bandwidth limits, and a client that resolves again after a connection failure.
 
 \section*{Reproducibility}
-The repository contains everything needed to rebuild the lab and repeat the experiments. \code{RUNNING.md} gives the setup steps and commands; \code{experiment.py matrix} reruns all 117 runs (about 14\,h), and \code{analyze.py} regenerates every table and figure in Section~\ref{sec:results} from the raw logs. Schedules and catalogue are regenerated from the seeds and verified against recorded SHA-256 hashes. \TODO{repository URL / submission archive name}
+The repository contains everything needed to rebuild the lab and repeat the experiments. \code{RUNNING.md} gives the setup steps and commands; \code{experiment.py matrix} reruns all 117 runs (about 14\,h), and \code{analyze.py} regenerates every table and figure in Section~\ref{sec:results} from the raw logs. Schedules and catalogue are regenerated from the seeds and verified against recorded SHA-256 hashes. Repository: \url{https://github.com/Hasnain848/CN-Project}.
 
 \section*{Team Contributions}
-\begin{center}
-\small
-\begin{tabular}{@{}p{0.3\columnwidth}p{0.62\columnwidth}@{}}
-  \toprule
-  Member & Responsibility \\
-  \midrule
-  Muhammad Ibrahim & Topology and routing, delay shaping, packet captures, lab validation and experiment runs \\
-  M.\ Hasnain Siddiqui & Origin and edge caching, latency and offload analysis \\
-  Obaid Ullah & DNS redirector and health checks, workload generator, experiment automation \\
-  \bottomrule
-\end{tabular}
-\end{center}
-\TODO{team: confirm the split above}
+{\small\raggedright
+\noindent\textbf{Muhammad Ibrahim} (24K-0649): topology and routing, delay shaping, failure injection, packet captures, lab validation and the experiment runs. Files: \code{configs/topology.json}, \code{configs/delay\_profiles.json}, \code{compose.yaml} (network side), \code{scripts/lab.py}, \code{scripts/evidence.py}, \code{evidence/}, the capture and E1-unplug parts of \code{scripts/experiment.py}, \code{tests/test\_lab.py}.
+
+\smallskip\noindent\textbf{Muhammad Hasnain Siddiqui} (24K-0516): origin and edge caching, cache sizing, latency and offload analysis. Files: \code{configs/nginx/} (\code{origin.conf}, \code{edge.conf}, \code{cache/*.conf}), \code{compose.yaml} (Nginx side), \code{src/workload/catalogue.py}, \code{scripts/analyze.py}, \code{tests/test\_catalogue.py}, \code{tests/test\_analyze.py}.
+
+\smallskip\noindent\textbf{Obaid Ullah} (24K-0793): DNS redirector and health checks, workload generator and client, experiment automation, failover analysis. Files: \code{src/dns\_redirector/server.py}, \code{configs/dns/policy.json}, \code{src/workload/scheduler.py}, \code{scripts/experiment.py}, \code{scripts/run\_workload.sh}, \code{tests/test\_dns.py}, \code{tests/test\_scheduler.py}, \code{tests/test\_client.py}, \code{tests/test\_experiment.py}.
+
+\smallskip\noindent\textbf{Shared}: \code{scripts/reset\_lab.sh}, \code{stop\_lab.sh}, \code{smoke\_check.sh}, \code{demo.sh}, \code{package.sh}, the demo dashboard (\code{src/dashboard/}, \code{tests/test\_dashboard.py}), \code{README.md}, \code{RUNNING.md}, \code{docs/} and this report.
+}

@@ -112,7 +112,7 @@ footer { margin-top: 60px; color: var(--soft); font-size: .88rem; border-top: 1p
   <p>Your role: <b>origin/edge caching and latency/offload analysis</b></p>
   <p>Part 1 explains the theory from zero and is the same for all three of us. Part 2 is only about your part of the project: caching and the analysis.</p>
 </header>
-<nav class="toc"><h2>Contents</h2><ol><li><a href="#t1">The problem a CDN solves</a></li><li><a href="#t2">Computer network basics</a></li><li><a href="#t3">A fake network inside Linux</a></li><li><a href="#t4">Our network map</a></li><li><a href="#t5">HTTP</a></li><li><a href="#t6">Caching</a></li><li><a href="#t7">DNS</a></li><li><a href="#t8">Health checks and failover</a></li><li><a href="#t9">The workload (Zipf)</a></li><li><a href="#t10">Experiments and measurements</a></li><li><a href="#t11">The life of one request</a></li><li><a href="#t12">What we found</a></li><li><a href="#t13">Files, owners and word list</a></li><li><a href="#m1">Your job</a></li><li><a href="#m2">The catalogue</a></li><li><a href="#m3">The origin server</a></li><li><a href="#m4">The edge cache</a></li><li><a href="#m5">MISS, HIT, revalidation</a></li><li><a href="#m6">nginx in locked-down containers</a></li><li><a href="#m7">Caches grow past their budget</a></li><li><a href="#m8">The analysis script</a></li><li><a href="#m9">Results: hit ratio and offload</a></li><li><a href="#m10">Results: response time</a></li><li><a href="#m11">Phase 7 to-do</a></li><li><a href="#m12">Cheat sheet</a></li><li><a href="#m13">Viva questions</a></li></ol></nav>
+<nav class="toc"><h2>Contents</h2><ol><li><a href="#t1">The problem a CDN solves</a></li><li><a href="#t2">Computer network basics</a></li><li><a href="#t3">A fake network inside Linux</a></li><li><a href="#t4">Our network map</a></li><li><a href="#t5">HTTP</a></li><li><a href="#t6">Caching</a></li><li><a href="#t7">DNS</a></li><li><a href="#t8">Health checks and failover</a></li><li><a href="#t9">The workload (Zipf)</a></li><li><a href="#t10">Experiments and measurements</a></li><li><a href="#t11">The life of one request</a></li><li><a href="#t12">What we found</a></li><li><a href="#t13">Files, owners and word list</a></li><li><a href="#m1">Your job</a></li><li><a href="#m2">The catalogue</a></li><li><a href="#m3">The origin server</a></li><li><a href="#m4">The edge cache</a></li><li><a href="#m5">MISS, HIT, revalidation</a></li><li><a href="#m6">nginx in locked-down containers</a></li><li><a href="#m7">Caches grow past their budget</a></li><li><a href="#m8">The analysis script</a></li><li><a href="#m9">Results: hit ratio and offload</a></li><li><a href="#m10">Results: response time</a></li><li><a href="#m11">Phase 7: the report</a></li><li><a href="#m12">Cheat sheet</a></li><li><a href="#m13">Viva questions</a></li></ol></nav>
 <div class="box tip"><span class="label">How to read these notes</span>
 Read Part 1 in order: every word is explained before it is used. Blue boxes define a word, green boxes say how our project does it, purple boxes give an everyday example, amber boxes are tips and red boxes are warnings. The commands in grey boxes are real and can be copied. Commands that start with <code>sudo</code> need the lab laptop.</div>
 <div class="part" id="part1">
@@ -572,9 +572,12 @@ DNS only changes <b>future</b> answers. A client that already has an answer keep
   <li><b>The origin gets much less work.</b> The offload equals the hit ratio: a 50% cache at skew 0.8 removes about 72% of the origin's requests.</li>
   <li><b>HITs are very fast, MISSes are slower than going direct.</b> Under N3, a HIT's p50 is 41 ms, a MISS's is 282 ms, and going direct takes 201 ms.</li>
   <li><b>So the CDN only wins when enough requests hit.</b> Under N3, the mean response time with a 50% cache is 112–153 ms, against 202 ms direct. With a 5% cache at skew 0.6 it is 280 ms, <b>worse</b> than direct. The p95 of the CDN is always worse than direct, because the slowest 5% are MISSes.</li>
-  <li><b>Failover works but costs about 8 s</b> for the affected clients (3 s timeout + 5 s TTL).</li>
+  <li><b>Failover works but costs about 8 s</b> for the affected clients (3 s timeout + 5 s TTL). In two runs it took 9 and 10 s: C1 asked DNS again just <i>before</i> E1 was excluded (once only 40 ms before), got E1 again, and kept that answer for another full TTL. The rule: a client moves one TTL after its last DNS lookup before the exclusion.</li>
   <li><b>nginx's cache is sometimes bigger than its limit.</b> It only checks its size every 10 s, so when requests arrive quickly (N1) a "50-file" cache held 141 files on average. That makes small caches look better under N1 than N3. Hasnain's part explains this.</li>
+  <li><b>A simple rule predicts when the CDN pays off.</b> With <i>d<sub>E</sub></i> the delay on the edge's link and <i>d<sub>O</sub></i> on the origin's, the CDN's mean beats going direct when the hit ratio is above 2&nbsp;<i>d<sub>E</sub></i>&nbsp;/&nbsp;(<i>d<sub>E</sub></i>&nbsp;+&nbsp;<i>d<sub>O</sub></i>). Under N2 and N3 that is 18% for E1, 33% for E2 and 57% for E3. It was right for 236 of 243 client-runs. So <b>where an edge is matters as much as how big its cache is</b>.</li>
+  <li><b>TCP adds round trips you can see.</b> A HIT on a brand-new connection takes 4 round trips instead of 1 (the handshake, then 3 rounds of TCP slow start to send 64 KiB). Our client opens a new connection every 5 s (at each TTL expiry), so about 6% of requests pay this. It also explains why the 5% cache's p95 under N3 is 443 ms instead of 363 ms.</li>
 </ol>
+<div class="box tip"><span class="label">Where these are in the report</span>The technical report (<code>report/</code>, 10 pages) has all of these with tables and plots: Section VII (results) and Section VIII (discussion: the pay-off rule, TTL and failover, limitations).</div>
 
 <!-- ============================================================ -->
 <h2 id="t13"><span class="num">13</span>The project's files and who owns what</h2>
@@ -592,8 +595,23 @@ DNS only changes <b>future</b> answers. A client that already has an answer keep
 <tr><td><code>src/workload/scheduler.py</code></td><td>Makes Zipf schedules and runs the clients</td><td>Obaid</td></tr>
 <tr><td><code>scripts/experiment.py</code></td><td>Runs one experiment or all 117</td><td>Obaid (packet capture and E1 unplug: Ibrahim)</td></tr>
 <tr><td><code>scripts/reset_lab.sh</code>, <code>stop_lab.sh</code>, <code>smoke_check.sh</code>, <code>run_workload.sh</code></td><td>Helper scripts to reset, stop, test and run</td><td>shared</td></tr>
-<tr><td><code>tests/</code></td><td>102 automatic tests (<code>python3 -m unittest discover -s tests</code>)</td><td>shared</td></tr>
-<tr><td><code>RUNNING.md</code></td><td>Step-by-step guide to running everything</td><td>shared</td></tr>
+<tr><td><code>scripts/evidence.py</code>, <code>evidence/</code></td><td>Cuts the small <code>.pcapng</code> excerpts and holds them with the annotated screenshots</td><td>Ibrahim</td></tr>
+<tr><td><code>scripts/demo.sh</code>, <code>docs/DEMO.md</code></td><td>The 9-step live demo and its runbook</td><td>shared</td></tr>
+<tr><td><code>src/dashboard/</code></td><td>Optional read-only web page for the demo (FastAPI)</td><td>shared</td></tr>
+<tr><td><code>scripts/package.sh</code></td><td>Builds the submission zip and tests it</td><td>shared</td></tr>
+<tr><td><code>tests/</code></td><td>129 automatic tests (<code>python3 -m unittest discover -s tests</code>)</td><td>shared</td></tr>
+<tr><td><code>README.md</code>, <code>RUNNING.md</code></td><td>Overview; step-by-step guide to running everything</td><td>shared</td></tr>
+<tr><td><code>report/</code></td><td>The technical report (LaTeX); build with <code>latexmk main.tex</code> inside it</td><td>shared</td></tr>
+</table></div>
+
+<h3>The submission, and who presents which part</h3>
+<p>Three things go in: the <b>code zip</b> (made by <code>bash scripts/package.sh</code>: code, configs, tests, <code>RUNNING.md</code>, the packet excerpts in <code>evidence/</code> and the result tables in <code>results/analysis/</code>), the <b>technical report</b> (PDF), and the <b>live demo</b> (<code>sudo bash scripts/demo.sh</code>). The report's sections line up with our parts:</p>
+<div class="tablewrap"><table>
+<tr><th>Report section</th><th>What it covers</th><th>Presented by</th></tr>
+<tr><td>III Design (Figs. 1-2), IV-A/B, VI</td><td>Topology, addressing, routing tables and traceroute, delay shaping, packet evidence</td><td>Ibrahim</td></tr>
+<tr><td>IV-C, VII-A/B/E, VIII-A</td><td>Caching set-up, hit ratio, offload, response time, cache occupancy, the pay-off rule</td><td>Hasnain</td></tr>
+<tr><td>IV-D/E/F, V, VII-C/D, VIII-B</td><td>DNS redirector, workload and runner, method, DNS correctness, failover and the TTL</td><td>Obaid</td></tr>
+<tr><td>I, II, VIII-C/D, IX</td><td>Introduction, background, limitations, lessons, conclusion</td><td>everyone</td></tr>
 </table></div>
 
 <h3>Words to know (quick list)</h3>
@@ -923,12 +941,15 @@ A CDN that fails to deliver a file also doesn't ask the origin for it. Counted n
 </ul>
 
 <!-- ============================================================ -->
-<h2 id="m11"><span class="num">24</span>What is left for you in Phase 7</h2>
+<h2 id="m11"><span class="num">24</span>Phase 7: your part of the report</h2>
+<p>The results chapter is written (report Sections VII-A, VII-B, VII-E and VIII-A), using the tables and plots from <code>analyze.py</code>. Every number in it was checked against <code>results/analysis/</code> and the run folders. Read these parts closely:</p>
 <ul>
-  <li><b>The results chapter of the report</b>: the hit ratio table and <code>hit_ratio.png</code>, the latency table and <code>latency.png</code>, the occupancy table and <code>occupancy.png</code>, with the explanations from sections 20–23 (ceiling, overshoot, bimodal p50, MISS cost).</li>
-  <li><b>Limitations</b>: nginx's lazy size enforcement, only 3 seeds, one laptop, fixed (not measured) nearest-edge policy, no packet loss tested, delay added only at R2.</li>
-  <li>Make sure every number in the report can be traced to a run ID and to <code>results/analysis/</code> (the Phase 6 acceptance rule).</li>
+  <li><b>Table V and Fig. 5 (hit ratio):</b> the ceiling (about 780 different files per edge at skew 0.8, so even an endless cache stays near 76%), and why N1 looks better at small caches (the overshoot, Fig. 8).</li>
+  <li><b>Tables VI-VII and Fig. 6 (response time):</b> two clusters (HIT and MISS), the median jumping between them, p95 always about twice direct because a MISS crosses the edge's link twice.</li>
+  <li><b>The extra TCP round trip:</b> at N3 with a 5% cache, p95 is 443 ms instead of 363 ms. About a quarter of C3's MISSes pay one extra 80 ms round trip, most likely because Linux shrinks the congestion window of a connection that sat idle while the edge waited for the origin (<code>tcp_slow_start_after_idle</code>).</li>
 </ul>
+<div class="box tip"><span class="label">The pay-off rule (Section VIII-A): be able to derive it</span>Direct costs 2<i>d<sub>O</sub></i>. A HIT costs 2<i>d<sub>E</sub></i>. A MISS costs 2<i>d<sub>E</sub></i> + 2(<i>d<sub>E</sub></i> + <i>d<sub>O</sub></i>), because the edge's own fetch crosses the edge link again. With hit ratio <i>h</i>, the CDN wins when <i>h</i>·2<i>d<sub>E</sub></i> + (1&minus;<i>h</i>)(4<i>d<sub>E</sub></i> + 2<i>d<sub>O</sub></i>) &lt; 2<i>d<sub>O</sub></i>, which simplifies to <b><i>h</i> &gt; 2<i>d<sub>E</sub></i> / (<i>d<sub>E</sub></i> + <i>d<sub>O</sub></i>)</b>. Example, N2 and E3: 2·20 / (20 + 50) = 57%. Checked on every client in the 81 CDN runs: right in 236 of 243 cases, the 7 misses all within a point of the line or C3 under N3 (the TCP effect above).</div>
+<p><b>Left for you:</b> read the whole report once, and know the limitations in Section VIII-C (nginx's late size check, only 3 seeds, one laptop, delay only, no loss).</p>
 
 <!-- ============================================================ -->
 <h2 id="m12"><span class="num">25</span>Your command cheat sheet</h2>
