@@ -199,6 +199,12 @@ class EdgeState:
     lock: threading.Lock = field(default_factory=threading.Lock)
 
     def record_success(self, now):
+        """Record a passing health probe under ``self.lock``.
+
+        Resets ``consecutive_failures`` to 0.  If the edge was excluded, two
+        consecutive successes restore it and return ``"restored"``; otherwise
+        returns ``"healthy"``.
+        """
         with self.lock:
             self.consecutive_failures = 0
             self.consecutive_successes += 1
@@ -211,6 +217,12 @@ class EdgeState:
             return "healthy"
 
     def record_failure(self, now):
+        """Record a failing health probe under ``self.lock``.
+
+        Resets ``consecutive_successes`` to 0.  If the edge was healthy, three
+        consecutive failures exclude it and return ``"excluded"``; otherwise
+        returns ``"failing"``.
+        """
         with self.lock:
             self.consecutive_successes = 0
             self.consecutive_failures += 1
@@ -244,12 +256,14 @@ class HealthMonitor:
             self._thread.join(timeout=5)
 
     def _run(self):
+        """Probe all edges sequentially each interval until stopped."""
         while not self._stop.is_set():
             for edge in self.edges.values():
                 self._probe(edge)
             self._stop.wait(self.interval)
 
     def _probe(self, edge):
+        """Issue one HTTP GET /healthz probe and emit probe/health events."""
         now = time.monotonic()
         url = f"http://{edge.address}:{edge.port}/healthz"
         error = ""
@@ -317,7 +331,15 @@ class Policy:
         self.ttl = ttl
 
     def resolve(self, client_ip, qname, qtype, qclass):
-        """Return (rcode, [ip_addresses], log_info)."""
+        """Select an edge IP for ``(client_ip, qname, qtype, qclass)``.
+
+        Returns ``(rcode, [ip_addresses], log_info)``:
+        - ``RCODE_REFUSED`` for non-authoritative domains, unsupported qtypes,
+          or unknown client subnets.
+        - ``RCODE_OK`` with an empty list for ``AAAA`` queries (IPv4-only lab).
+        - ``RCODE_OK`` with the first healthy edge in ``fallback_order``.
+        - ``RCODE_SERVFAIL`` when all edges in ``fallback_order`` are unhealthy.
+        """
         name = qname.lower().rstrip(".")
 
         # Only authoritative for our domain
@@ -440,6 +462,7 @@ class DNSServer:
         sock.close()
 
     def _handle_tcp_conn(self, conn, addr):
+        """Handle one RFC 1035 Section 4.2.2 length-prefixed TCP DNS query."""
         try:
             length_data = conn.recv(2)
             if len(length_data) < 2:
