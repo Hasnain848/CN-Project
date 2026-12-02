@@ -106,6 +106,19 @@ class MatrixTests(unittest.TestCase):
         with self.assertRaises(experiment.RunError):
             experiment.spec("cdn", 0.8, 42, None, "N1")
 
+    def test_run_id_formats(self):
+        """run_id omits capacity in direct mode and appends -L<limit> when set."""
+        self.assertEqual(experiment.run_id("direct", 0.6, 42, None, "N2"), "direct-z0.6-s42-N2")
+        self.assertEqual(experiment.run_id("cdn", 0.8, 42, 50, "N1"), "cdn-z0.8-s42-c50-N1")
+        self.assertEqual(experiment.run_id("fail", 0.8, 42, 20, "N3", limit=50), "fail-z0.8-s42-c20-N3-L50")
+
+    def test_spec_rejects_unknown_mode_and_profile(self):
+        """spec raises RunError on unknown mode or delay profile."""
+        with self.assertRaises(experiment.RunError):
+            experiment.spec("invalid", 0.8, 42, 20, "N1")
+        with self.assertRaises(experiment.RunError):
+            experiment.spec("cdn", 0.8, 42, 20, "N99")
+
 
 class InjectorTests(unittest.TestCase):
     def test_incremental_count_and_trigger(self):
@@ -185,6 +198,32 @@ class AnalysisTests(unittest.TestCase):
             self.assertEqual(report["origin"]["requests"], 2)
             self.assertEqual(validation["warnings"], [])  # 2 origin requests = 2 MISSes
             self.assertTrue((out / "summary.json").exists())
+
+    def test_failure_timeline_missing_or_failed_trigger(self):
+        """failure_timeline returns an error dict if trigger is missing or failed."""
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            self.assertIn("error", experiment.failure_timeline(out, []))
+            (out / "failure-trigger.json").write_text(json.dumps({"returncode": 1, "unplugged_unix": 10.0}))
+            self.assertIn("error", experiment.failure_timeline(out, []))
+
+    def test_analyse_flags_duplicate_ids_exit_code_and_rtt(self):
+        """analyse rejects duplicate request IDs, non-zero exit codes, and failed RTTs."""
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            meta = {"run_id": "r", "mode": "direct", "expected_attempts": {"c1": 2, "c2": 0, "c3": 0},
+                    "client_exit_codes": {"c1": 1, "c2": 0, "c3": 0},
+                    "rtt": {k: {"ok": k != "origin"} for k in ("e1", "e2", "e3", "origin", "dns")}}
+            (out / "metadata.json").write_text(json.dumps(meta))
+            dup = record("c1", 0, 1.0, dest=experiment.ORIGIN_IP, cache="")
+            (out / "c1.jsonl").write_text(json.dumps(dup) + "\n" + json.dumps(dup) + "\n")
+            (out / "origin-access.jsonl").write_text(json.dumps(
+                {"http_x_request_id": "r-c1-00000", "status": 200, "body_bytes_sent": 65536}) + "\n")
+            _, validation = experiment.analyse(out)
+            self.assertFalse(validation["valid"])
+            self.assertIn("duplicate request IDs", validation["reasons"])
+            self.assertIn("c1 exited with 1", validation["reasons"])
+            self.assertIn("RTT check failed before replay", validation["reasons"])
 
 
 class EventLogTests(unittest.TestCase):
