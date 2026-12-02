@@ -77,7 +77,10 @@ DNS_FLAG_RA = 0x0080
 
 
 def encode_name(name):
-    """Encode a DNS name as wire-format labels."""
+    """Encode a domain name as length-prefixed DNS wire-format labels.
+
+    Strips any trailing dot and appends a zero-length root label (``\\x00``).
+    """
     parts = name.rstrip(".").split(".")
     result = b""
     for part in parts:
@@ -88,10 +91,15 @@ def encode_name(name):
 
 
 def decode_name(data, offset):
-    """Decode a DNS name from wire format, handling compression pointers."""
+    """Decode a DNS name from wire format, handling RFC 1035 compression pointers.
+
+    Returns ``(name, next_offset)``, where ``next_offset`` points immediately
+    after the name (or after the first 2-byte compression pointer) in ``data``.
+    """
     labels = []
     jumped = False
     return_offset = offset
+    # Guard against malformed cyclic compression pointers in untrusted packets.
     max_jumps = 50
     jumps = 0
 
@@ -100,6 +108,8 @@ def decode_name(data, offset):
             break
         length = data[offset]
         if (length & 0xC0) == 0xC0:
+            # Top two bits set (0xC0) indicate a 14-bit compression pointer.
+            # Only the first jump advances return_offset past the 2-byte pointer.
             if not jumped:
                 return_offset = offset + 2
             pointer = struct.unpack("!H", data[offset:offset + 2])[0] & 0x3FFF
@@ -121,9 +131,14 @@ def decode_name(data, offset):
 
 
 def parse_query(data):
-    """Parse a DNS query packet.  Returns (id, flags, questions) or None."""
+    """Parse a raw DNS query packet into ``(txn_id, flags, questions)``.
+
+    Returns ``None`` if the packet is shorter than the 12-byte DNS header,
+    has the QR response bit set, or has a truncated question entry.
+    """
     if len(data) < 12:
         return None
+    # Header layout: ID (2B), flags (2B), QDCOUNT (2B), followed by AN/NS/AR counts.
     txn_id, flags, qdcount = struct.unpack("!HHH", data[:6])
     if flags & DNS_FLAG_QR:
         return None  # Not a query
@@ -140,12 +155,17 @@ def parse_query(data):
 
 
 def build_response(txn_id, flags_in, name, rcode, answers=None, ttl=5):
-    """Build a DNS response packet."""
+    """Build an authoritative DNS response packet for an A/IN query.
+
+    Sets QR (response) and AA (authoritative), preserves RD from ``flags_in``,
+    and encodes any IPv4 strings in ``answers`` as 4-byte A resource records.
+    """
     flags = DNS_FLAG_QR | DNS_FLAG_AA
     if flags_in & DNS_FLAG_RD:
         flags |= DNS_FLAG_RD
 
     answer_list = answers or []
+    # Header: QDCOUNT=1, ANCOUNT=len(answer_list), NSCOUNT=0, ARCOUNT=0.
     header = struct.pack("!HHHHHH", txn_id, flags | (rcode & 0x0F),
                          1, len(answer_list), 0, 0)
     question = encode_name(name) + struct.pack("!HH", QTYPE_A, QCLASS_IN)
