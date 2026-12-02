@@ -23,6 +23,7 @@ import argparse
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -160,10 +161,15 @@ def live(args):
         tmp = Path(tmp)
         os.chmod(tmp, 0o777)
         procs = []
-        for router, dev in (("r1", "t0"), ("r2", "s40")):
+        # t0: everything C1 sends or receives (DNS and HTTP). s40: only the edge's fetches from the
+        # origin, so health probes and a second copy of the DNS packets stay out of the trace.
+        points = (("r1", "t0", f"host {CLIENTS['c1']}"),
+                  ("r2", "s40", "host 10.26.40.10 and tcp port 80"))
+        for router, dev, capture_filter in points:
             pcap = tmp / f"{router}-{dev}.pcap"
+            # -U writes each packet at once, so nothing is lost when the capture is stopped.
             p = subprocess.Popen(["ip", "netns", "exec", f"mcdn26-{router}", "tcpdump", "-i", dev, "-n",
-                                  "-Z", "root", "-s", "0", "-w", str(pcap)],
+                                  "-U", "-Z", "root", "-s", "0", "-w", str(pcap), capture_filter],
                                  stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
             for line in p.stderr:
                 if "listening on" in line:
@@ -185,8 +191,8 @@ def live(args):
         finally:
             time.sleep(0.5)
             for p, _ in procs:
-                p.terminate()
-                p.wait(timeout=10)
+                p.send_signal(signal.SIGINT)  # tcpdump flushes and closes its file on SIGINT
+                p.communicate(timeout=10)
         merge([pcap for _, pcap in procs], OUT / "03-revalidation.pcapng")
     n304 = tshark(OUT / "03-revalidation.pcapng", "http.response.code == 304", ["frame.number"])
     print(f"304 responses in the trace: {len(n304)}")

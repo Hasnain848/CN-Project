@@ -81,4 +81,4 @@ Required packet evidence:
 - ETag revalidation with conditional request and origin 304.
 - Edge failure, changed DNS selection, and successful fallback request.
 
-The submitted excerpts are in `evidence/` (DNS routing, MISS then HIT, ETag revalidation), made by `scripts/evidence.py`; the edge failure is shown by the per-run DNS event logs and the failover results. Save `.pcapng` files; convert tcpdump captures if necessary. Annotate IPs, ports, flags, headers, and request IDs. Export final evidence deliberately; generated results and captures are ignored by default to keep routine repository history small.
+The submitted excerpts are in `evidence/` (DNS routing, MISS then HIT), made by `scripts/evidence.py`; ETag revalidation is checked by `scripts/smoke_check.sh` and can be recorded with `evidence.py live`; the edge failure is shown by the per-run DNS event logs and the failover results. Save `.pcapng` files; convert tcpdump captures if necessary. Annotate IPs, ports, flags, headers, and request IDs. Export final evidence deliberately; generated results and captures are ignored by default to keep routine repository history small.

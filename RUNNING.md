@@ -257,7 +257,7 @@ For each captured run it counts the HIT and MISS headers, the origin requests an
 ```bash
 python3 scripts/evidence.py extract        # DNS routing and MISS -> HIT, cut from a saved capture (no sudo)
 sudo bash scripts/reset_lab.sh             # the lab must be running for the next step
-sudo python3 scripts/evidence.py live      # records the ETag revalidation (If-None-Match -> 304), about 10 s
+sudo python3 scripts/evidence.py live      # optional: records the ETag revalidation (If-None-Match -> 304), about 10 s
 ```
 
 `extract` needs the captured run `cdn-z0.8-s42-c20-N2` (made with `--capture`). In Wireshark, turn off *Edit > Preferences > Protocols > TCP > Allow subdissector to reassemble TCP streams* to see the headers of every response, because experiment captures keep only 512 bytes per packet.

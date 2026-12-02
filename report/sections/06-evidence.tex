@@ -1,7 +1,7 @@
 \section{Packet Evidence}
 \label{sec:evidence}
 
-The experiment runner can capture with \code{tcpdump} at two points: R1's transit interface \code{t0}, which carries every client--server packet, and R2's service interface \code{s40}, which carries every edge-to-origin fetch and every DNS packet. Experiment captures keep the first 512 bytes of each packet, enough for all protocol headers. Table~\ref{tab:evidence} lists the excerpt we submit for each protocol exchange, cut from these captures by \code{scripts/evidence.py}, and Figs.~\ref{fig:ev-dns}--\ref{fig:ev-reval} show them in Wireshark. Each client request carries an \code{X-Request-ID} that the edge forwards, so a client's request on \code{t0} can be matched to the edge's fetch on \code{s40}.
+The experiment runner can capture with \code{tcpdump} at two points: R1's transit interface \code{t0}, which carries every client--server packet, and R2's service interface \code{s40}, which carries every edge-to-origin fetch and every DNS packet. Experiment captures keep the first 512 bytes of each packet, enough for all protocol headers. Table~\ref{tab:evidence} lists the excerpt we submit for each protocol exchange, cut from these captures by \code{scripts/evidence.py}, and Figs.~\ref{fig:ev-dns} and~\ref{fig:ev-misshit} show them in Wireshark. Each client request carries an \code{X-Request-ID} that the edge forwards, so a client's request on \code{t0} can be matched to the edge's fetch on \code{s40}.
 
 \begin{table}[t]
   \centering
@@ -13,38 +13,28 @@ The experiment runner can capture with \code{tcpdump} at two points: R1's transi
     \midrule
     \code{01-dns-routing} & An A query for \code{cdn.lab.test} from each client subnet and the authoritative answer naming that subnet's edge, TTL 5\,s \\
     \code{02-http-miss-hit} & C1's lookup, TCP handshake to E1, \code{GET} answered with \code{MISS} after the edge fetches the object from the origin with the same request ID, and a later \code{GET} for the same object answered with \code{HIT} with no origin traffic \\
-    \code{03-revalidation} & After \code{max-age} expires, the edge's conditional \code{GET} with \code{If-None-Match}, the origin's \code{304 Not Modified}, and the edge's \code{200} marked \code{REVALIDATED} \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-% Screenshots: Wireshark with "Allow subdissector to reassemble TCP streams" turned off, so the
-% headers of every (truncated) response are decoded. Export, annotate the fields named in the
-% caption (boxes and labels), save as PNG in report/figures/evidence/, then swap the \fbox for
-% the \includegraphics line below it.
-\begin{figure}[t]
+% Screenshots: taken in Wireshark with the mini-cdn profile (TCP reassembly off, X-Cache-Status
+% and X-Request-ID columns), cropped (Time column and empty column ends removed) and marked with
+% numbered red boxes. Files: evidence/screenshots/.
+\begin{figure*}[t]
   \centering
-  \fbox{\parbox[c][3.2cm][c]{0.93\columnwidth}{\centering \TODO{screenshot: figures/evidence/dns.png}}}
-  % \includegraphics[width=\columnwidth]{evidence/dns.png}
-  \caption{DNS routing (\code{01-dns-routing.pcapng}). Queries from C1 (10.26.10.10), C2 (10.26.20.10) and C3 (10.26.30.10) to 10.26.40.53, UDP port 53, receive different A records (10.26.110.10, 10.26.120.10, 10.26.130.10) for the same name. The answers have the AA flag set and a TTL of 5\,s.}
+  \includegraphics[width=0.8\textwidth]{dns}
+  \caption{DNS routing (\code{01-dns-routing.pcapng}; frame 2 selected, two views of its details joined at the dashed line). (1)~C1, C2 and C3 each query 10.26.40.53 for \code{cdn.lab.test}. (2)~Each receives a different A record: E1 (10.26.110.10), E2 (10.26.120.10) and E3 (10.26.130.10). (3)~The answer comes from UDP port 53. (4)~The AA flag is set: the redirector is authoritative for the name. (5)~The TTL is 5\,s, after which the client asks again.}
   \label{fig:ev-dns}
-\end{figure}
+\end{figure*}
 
-\begin{figure}[t]
+\begin{figure*}[t]
   \centering
-  \fbox{\parbox[c][3.2cm][c]{0.93\columnwidth}{\centering \TODO{screenshot: figures/evidence/miss-hit.png}}}
-  % \includegraphics[width=\columnwidth]{evidence/miss-hit.png}
-  \caption{MISS then HIT (\code{02-http-miss-hit.pcapng}). C1 opens a TCP connection to E1 port 80 and requests \code{/objects/obj-0193} (frame 6). E1 fetches it from the origin with the same \code{X-Request-ID} (frame 8; reply with \code{ETag} and \code{Cache-Control: max-age=86400}, frame 10) and answers C1 with \code{X-Cache-Status: MISS} (frame 15). Eleven seconds later C1 requests the object again (frame 87) and gets \code{HIT} (frame 89); no packet goes to the origin.}
+  \includegraphics[width=\textwidth]{miss-hit}
+  \caption{MISS then HIT (\code{02-http-miss-hit.pcapng}; frame 15 selected). (1)~TCP handshake from C1 to E1 port 80. (2)~C1's \code{GET} (frame 6) and E1's \code{GET} to the origin, 10.26.40.10 (frame 8), carry the same \code{X-Request-ID}. (3)~E1 answers \code{MISS} (frame 15). (4)~Eleven seconds later C1 requests the same object (frame 87) and gets \code{HIT} (frame 89); no request goes to the origin. (5)~The origin's \code{ETag} validator and \code{Cache-Control: max-age=86400}, passed on by the edge. (6)~The cache status the edge adds.}
   \label{fig:ev-misshit}
-\end{figure}
+\end{figure*}
 
-\begin{figure}[t]
-  \centering
-  \fbox{\parbox[c][3.2cm][c]{0.93\columnwidth}{\centering \TODO{screenshot: figures/evidence/revalidation.png}}}
-  % \includegraphics[width=\columnwidth]{evidence/revalidation.png}
-  \caption{ETag revalidation (\code{03-revalidation.pcapng}). Once the edge's copy of a \code{/short/objects/} object (\code{max-age=5}) is stale, the edge sends a conditional \code{GET} with \code{If-None-Match} carrying the stored \code{ETag}; the origin replies \code{304 Not Modified} without a body, and the edge serves its copy as \code{REVALIDATED}.}
-  \label{fig:ev-reval}
-\end{figure}
+ETag revalidation is checked on the live lab by \code{smoke\_check.sh}: once a \code{/short/objects/} copy (\code{max-age=5}) has expired, the edge reports \code{REVALIDATED} and the origin's log shows that it answered the edge's conditional request with \code{304 Not Modified}. \code{evidence.py live} records the same exchange as a trace.
 
 The MISS trace also shows that Nginx streams an object to the client while it is still arriving from the origin: E1's response to C1 starts (frame 15) before the origin's transfer to E1 has finished.
 
