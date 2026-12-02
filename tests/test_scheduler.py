@@ -59,6 +59,19 @@ class ZipfDistributionTests(unittest.TestCase):
         top10_high = sum(1 for _ in range(10000) if sample_zipf(cdf_high, rng_high) <= 10)
         self.assertGreater(top10_high, top10_low)
 
+    def test_zero_skew_is_uniform(self):
+        """Zero skew produces equal probability 1/n for every rank."""
+        probs = zipf_probabilities(0.0, n=4)
+        self.assertEqual(probs, [0.25, 0.25, 0.25, 0.25])
+
+    def test_sample_zipf_boundary_values(self):
+        """Inverse transform maps u=0.0 to rank 1 and u=1.0 to the last rank."""
+        cdf = zipf_cdf(zipf_probabilities(0.8, n=10))
+        fixed_zero = type("R", (), {"random": staticmethod(lambda: 0.0)})()
+        fixed_one = type("R", (), {"random": staticmethod(lambda: 1.0)})()
+        self.assertEqual(sample_zipf(cdf, fixed_zero), 1)
+        self.assertEqual(sample_zipf(cdf, fixed_one), 10)
+
 
 class ScheduleGenerationTests(unittest.TestCase):
     def test_total_attempts(self):
@@ -140,6 +153,24 @@ class ScheduleGenerationTests(unittest.TestCase):
         self.assertEqual(schedule["skew"], 0.8)
         self.assertEqual(schedule["object_count"], OBJECT_COUNT)
         self.assertEqual(schedule["total_attempts"], TOTAL_ATTEMPTS)
+
+    def test_schedule_hash_determinism_and_uniqueness(self):
+        """Identical inputs yield identical schedule_hash; different seeds differ."""
+        s1 = generate_schedule(42, 0.8)
+        s2 = generate_schedule(42, 0.8)
+        s3 = generate_schedule(137, 0.8)
+        self.assertEqual(s1["schedule_hash"], s2["schedule_hash"])
+        self.assertNotEqual(s1["schedule_hash"], s3["schedule_hash"])
+
+    def test_client_sequences_contiguous(self):
+        """Each client's local sequence is 0..N-1 and global_sequence covers 0..9999."""
+        schedule = generate_schedule(42, 0.8)
+        seen_global = []
+        for client, expected_count in CLIENT_ALLOCATIONS.items():
+            reqs = schedule["clients"][client]
+            self.assertEqual([r["sequence"] for r in reqs], list(range(expected_count)))
+            seen_global.extend(r["global_sequence"] for r in reqs)
+        self.assertEqual(seen_global, list(range(TOTAL_ATTEMPTS)))
 
 
 if __name__ == "__main__":
