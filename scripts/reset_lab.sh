@@ -10,6 +10,8 @@
 # whenever edge caches must start cold.
 #
 #   sudo EDGE_CACHE=20 bash scripts/reset_lab.sh   # cache budget 5, 20 or 50 (default 50)
+#   sudo DNS_EVENTS=results/demo/x/dns-events.jsonl bash scripts/reset_lab.sh
+#        # also write DNS query/probe/health events as JSON lines
 # ──────────────────────────────────────────────────────────────
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -30,8 +32,15 @@ python3 scripts/lab.py up
 
 echo "[5/5] Starting DNS redirector (log: results/dns-server.log)"
 mkdir -p results
+events_arg=()
+if [ -n "${DNS_EVENTS:-}" ]; then
+  mkdir -p "$(dirname "$DNS_EVENTS")"
+  events_arg=(--events "$DNS_EVENTS")
+  echo "      DNS event log: $DNS_EVENTS"
+fi
 ip netns exec mcdn26-dns setsid python3 -m src.dns_redirector.server \
-  --config configs/dns/policy.json --port 53 >>results/dns-server.log 2>&1 < /dev/null &
+  --config configs/dns/policy.json --port 53 "${events_arg[@]}" \
+  >>results/dns-server.log 2>&1 < /dev/null &
 sleep 2
 answer=$(ip netns exec mcdn26-c1 dig @10.26.40.53 cdn.lab.test A +short +time=2 +tries=1 || true)
 if [ "$answer" = "10.26.110.10" ]; then
