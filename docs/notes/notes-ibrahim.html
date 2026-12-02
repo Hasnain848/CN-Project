@@ -577,7 +577,7 @@ DNS only changes <b>future</b> answers. A client that already has an answer keep
   <li><b>A simple rule predicts when the CDN pays off.</b> With <i>d<sub>E</sub></i> the delay on the edge's link and <i>d<sub>O</sub></i> on the origin's, the CDN's mean beats going direct when the hit ratio is above 2&nbsp;<i>d<sub>E</sub></i>&nbsp;/&nbsp;(<i>d<sub>E</sub></i>&nbsp;+&nbsp;<i>d<sub>O</sub></i>). Under N2 and N3 that is 18% for E1, 33% for E2 and 57% for E3. It was right for 236 of 243 client-runs. So <b>where an edge is matters as much as how big its cache is</b>.</li>
   <li><b>TCP adds round trips you can see.</b> A HIT on a brand-new connection takes 4 round trips instead of 1 (the handshake, then 3 rounds of TCP slow start to send 64 KiB). Our client opens a new connection every 5 s (at each TTL expiry), so about 6% of requests pay this. It also explains why the 5% cache's p95 under N3 is 443 ms instead of 363 ms.</li>
 </ol>
-<div class="box tip"><span class="label">Where these are in the report</span>The technical report (<code>report/</code>, 10 pages) has all of these with tables and plots: Section VII (results) and Section VIII (discussion: the pay-off rule, TTL and failover, limitations).</div>
+<div class="box tip"><span class="label">Where these are in the report</span>The technical report (<code>report/</code>, 7 pages) has all of these with tables and plots: Section V (results) and Section VI (discussion: the pay-off rule, TTL and failover, limitations).</div>
 
 <!-- ============================================================ -->
 <h2 id="t13"><span class="num">13</span>The project's files and who owns what</h2>
@@ -608,10 +608,10 @@ DNS only changes <b>future</b> answers. A client that already has an answer keep
 <p>Three things go in: the <b>code zip</b> (made by <code>bash scripts/package.sh</code>: code, configs, tests, <code>RUNNING.md</code>, the packet excerpts in <code>evidence/</code> and the result tables in <code>results/analysis/</code>), the <b>technical report</b> (PDF), and the <b>live demo</b> (<code>sudo bash scripts/demo.sh</code>). The report's sections line up with our parts:</p>
 <div class="tablewrap"><table>
 <tr><th>Report section</th><th>What it covers</th><th>Presented by</th></tr>
-<tr><td>III Design (Figs. 1-2), IV-A/B, VI</td><td>Topology, addressing, routing tables and traceroute, delay shaping, packet evidence</td><td>Ibrahim</td></tr>
-<tr><td>IV-C, VII-A/B/E, VIII-A</td><td>Caching set-up, hit ratio, offload, response time, cache occupancy, the pay-off rule</td><td>Hasnain</td></tr>
-<tr><td>IV-D/E/F, V, VII-C/D, VIII-B</td><td>DNS redirector, workload and runner, method, DNS correctness, failover and the TTL</td><td>Obaid</td></tr>
-<tr><td>I, II, VIII-C/D, IX</td><td>Introduction, background, limitations, lessons, conclusion</td><td>everyone</td></tr>
+<tr><td>II-A Network (Figs. 1-2), II-E delay shaping, IV</td><td>Topology, addressing, routing tables and traceroute, delay shaping, packet evidence</td><td>Ibrahim</td></tr>
+<tr><td>II-B, V-A/B/E, VI-A</td><td>Caching set-up, hit ratio, offload, response time, cache occupancy, the pay-off rule</td><td>Hasnain</td></tr>
+<tr><td>II-C/D/E, III, V-C/D, VI-B</td><td>DNS redirector, workload and runner, method, DNS correctness, failover and the TTL</td><td>Obaid</td></tr>
+<tr><td>I, VI-C, VII</td><td>Introduction and background, limitations and lessons, conclusion</td><td>everyone</td></tr>
 </table></div>
 
 <h3>Words to know (quick list)</h3>
@@ -1004,7 +1004,7 @@ sudo ip netns exec mcdn26-fabric ip link set pe1 up     <span class="c"># plug i
 <tr><td><code>evidence/01-dns-routing.pcapng</code>, <code>evidence/screenshots/dns.png</code></td><td>C1, C2 and C3 ask the same name and get E1, E2 and E3. The answer comes from UDP port 53, has the AA (authoritative) flag and TTL 5.</td></tr>
 <tr><td><code>evidence/02-http-miss-hit.pcapng</code>, <code>evidence/screenshots/miss-hit.png</code></td><td>C1's DNS lookup, the TCP handshake (SYN, SYN-ACK, ACK) to E1 port 80, the GET answered with MISS after E1 fetches the file from the origin <b>with the same X-Request-ID</b>, and 11 s later a GET for the same file answered with HIT and nothing sent to the origin.</td></tr>
 </table></div>
-<p>The screenshots are numbered (1, 2, 3 ...) and the captions in report Section VI say what each number points at. Learn those captions: they are what the examiner will ask about.</p>
+<p>The screenshots are numbered (1, 2, 3 ...) and the captions in report Section IV say what each number points at. Learn those captions: they are what the examiner will ask about.</p>
 <div class="box ours"><span class="label">What we chose not to capture</span><b>The 304 revalidation:</b> the smoke check proves it (the edge says <code>REVALIDATED</code> and the origin's log shows <code>304</code>); the report says so. If you want the trace anyway: <code>sudo bash scripts/reset_lab.sh</code>, then <code>sudo python3 scripts/evidence.py live</code> (about 10 s). <b>The failover:</b> shown by the DNS event logs, the failover plot (Fig. 7) and the live demo instead of a trace.</div>
 <p>Also done: the topology diagram with real interface names and ports (report Fig. 1, also built on its own page from <code>report/figures/topology-standalone.tex</code>), the routing tables and traceroute (Fig. 2), and the corrected <code>docs/ARCHITECTURE.md</code>. The "second up/verify cycle" is covered: every one of the 117 runs rebuilt the lab from scratch.</p>
 <p><b>Left for you:</b> rehearse the demo once (<code>sudo bash scripts/demo.sh</code>, about 30 minutes, follow <code>docs/DEMO.md</code>), and push the repository.</p>

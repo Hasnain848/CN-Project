@@ -1,0 +1,42 @@
+\section{Experimental Method}
+\label{sec:method}
+
+Table~\ref{tab:matrix} lists the 117 runs. Each condition runs three times, once per seed (42, 137, 2026), and each direct run is the baseline for the CDN runs with the same skew, seed and delay. Cache budgets are 5\%, 20\% and 50\% of the catalogue \emph{per edge}. Every CDN run starts with empty caches, so warm-up is included. In failure runs E1 is unplugged when the 5{,}000th request completes.
+
+Table~\ref{tab:profiles} gives the three network conditions. Each delay is added in both directions on R2's link to that server, so the round trip grows by twice the value. E1 is closest, E3 farthest, and the origin farther still. There is no loss or bandwidth limit and the DNS server is not delayed, so only distance changes. N2 and N3 have the same proportions at different scales; N1 puts the edges relatively farther away.
+
+\begin{table}[t]
+  \centering
+  \caption{Run matrix (3 seeds per condition)}
+  \label{tab:matrix}
+  \begin{tabular}{@{}lllll@{}}
+    \toprule
+    Mode & Skews & Cache budget & Profiles & Runs \\
+    \midrule
+    Direct to origin & 0.6, 0.8, 1.0 & --- & N1--N3 & 27 \\
+    Healthy CDN & 0.6, 0.8, 1.0 & 5, 20, 50\% & N1--N3 & 81 \\
+    E1 fails mid-run & 0.8 & 20\% & N1--N3 & 9 \\
+    \midrule
+    Total & & & & 117 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[t]
+  \centering
+  \caption{Delay profiles: one-way delay (ms) added in each direction}
+  \label{tab:profiles}
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    Profile & E1 & E2 & E3 & Origin & Direct RTT added \\
+    \midrule
+    N1 & 1 & 3 & 5 & 10 & 20 ms \\
+    N2 & 5 & 10 & 20 & 50 & 100 ms \\
+    N3 & 10 & 20 & 40 & 100 & 200 ms \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Metrics.} \emph{Hit ratio}: HITs over successful edge responses. \emph{Origin offload}: how many fewer requests (or bytes) the origin got than in the matching direct run, counted from its log. \emph{Response time}: from sending the HTTP request to the last byte, including connection setup; we report the median (p50), the 95th percentile (p95: 95\% of requests finish within it) and the mean. \emph{DNS correctness}: share of answers matching the policy given which edges were healthy. \emph{Failover}: time from the unplug to E1's first failed check, its removal, C1's first answer naming another edge and C1's first successful response, plus C1's failed requests. Each metric is computed per run and reported as mean\,$\pm$\,standard deviation over the three seeds.
+
+\textbf{Validity.} A run counts only if every client logged exactly its scheduled requests, the round-trip check passed, every file matched its hash, and all logs exist. All 117 runs passed, taking 14.2\,h. Of 1{,}170{,}000 requests, 57 failed, all C1 timeouts in failure runs, and no file was corrupted. Five seed-42 runs were redone near the end and are marked \code{git\_dirty} because the analysis script was uncommitted; the code that ran was the committed version, and their results are within 1.7 hit-ratio points and 0.3\,ms of the other seeds.

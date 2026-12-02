@@ -577,7 +577,7 @@ DNS only changes <b>future</b> answers. A client that already has an answer keep
   <li><b>A simple rule predicts when the CDN pays off.</b> With <i>d<sub>E</sub></i> the delay on the edge's link and <i>d<sub>O</sub></i> on the origin's, the CDN's mean beats going direct when the hit ratio is above 2&nbsp;<i>d<sub>E</sub></i>&nbsp;/&nbsp;(<i>d<sub>E</sub></i>&nbsp;+&nbsp;<i>d<sub>O</sub></i>). Under N2 and N3 that is 18% for E1, 33% for E2 and 57% for E3. It was right for 236 of 243 client-runs. So <b>where an edge is matters as much as how big its cache is</b>.</li>
   <li><b>TCP adds round trips you can see.</b> A HIT on a brand-new connection takes 4 round trips instead of 1 (the handshake, then 3 rounds of TCP slow start to send 64 KiB). Our client opens a new connection every 5 s (at each TTL expiry), so about 6% of requests pay this. It also explains why the 5% cache's p95 under N3 is 443 ms instead of 363 ms.</li>
 </ol>
-<div class="box tip"><span class="label">Where these are in the report</span>The technical report (<code>report/</code>, 10 pages) has all of these with tables and plots: Section VII (results) and Section VIII (discussion: the pay-off rule, TTL and failover, limitations).</div>
+<div class="box tip"><span class="label">Where these are in the report</span>The technical report (<code>report/</code>, 7 pages) has all of these with tables and plots: Section V (results) and Section VI (discussion: the pay-off rule, TTL and failover, limitations).</div>
 
 <!-- ============================================================ -->
 <h2 id="t13"><span class="num">13</span>The project's files and who owns what</h2>
@@ -608,10 +608,10 @@ DNS only changes <b>future</b> answers. A client that already has an answer keep
 <p>Three things go in: the <b>code zip</b> (made by <code>bash scripts/package.sh</code>: code, configs, tests, <code>RUNNING.md</code>, the packet excerpts in <code>evidence/</code> and the result tables in <code>results/analysis/</code>), the <b>technical report</b> (PDF), and the <b>live demo</b> (<code>sudo bash scripts/demo.sh</code>). The report's sections line up with our parts:</p>
 <div class="tablewrap"><table>
 <tr><th>Report section</th><th>What it covers</th><th>Presented by</th></tr>
-<tr><td>III Design (Figs. 1-2), IV-A/B, VI</td><td>Topology, addressing, routing tables and traceroute, delay shaping, packet evidence</td><td>Ibrahim</td></tr>
-<tr><td>IV-C, VII-A/B/E, VIII-A</td><td>Caching set-up, hit ratio, offload, response time, cache occupancy, the pay-off rule</td><td>Hasnain</td></tr>
-<tr><td>IV-D/E/F, V, VII-C/D, VIII-B</td><td>DNS redirector, workload and runner, method, DNS correctness, failover and the TTL</td><td>Obaid</td></tr>
-<tr><td>I, II, VIII-C/D, IX</td><td>Introduction, background, limitations, lessons, conclusion</td><td>everyone</td></tr>
+<tr><td>II-A Network (Figs. 1-2), II-E delay shaping, IV</td><td>Topology, addressing, routing tables and traceroute, delay shaping, packet evidence</td><td>Ibrahim</td></tr>
+<tr><td>II-B, V-A/B/E, VI-A</td><td>Caching set-up, hit ratio, offload, response time, cache occupancy, the pay-off rule</td><td>Hasnain</td></tr>
+<tr><td>II-C/D/E, III, V-C/D, VI-B</td><td>DNS redirector, workload and runner, method, DNS correctness, failover and the TTL</td><td>Obaid</td></tr>
+<tr><td>I, VI-C, VII</td><td>Introduction and background, limitations and lessons, conclusion</td><td>everyone</td></tr>
 </table></div>
 
 <h3>Words to know (quick list)</h3>
@@ -942,14 +942,14 @@ A CDN that fails to deliver a file also doesn't ask the origin for it. Counted n
 
 <!-- ============================================================ -->
 <h2 id="m11"><span class="num">24</span>Phase 7: your part of the report</h2>
-<p>The results chapter is written (report Sections VII-A, VII-B, VII-E and VIII-A), using the tables and plots from <code>analyze.py</code>. Every number in it was checked against <code>results/analysis/</code> and the run folders. Read these parts closely:</p>
+<p>The results chapter is written (report Sections V-A, V-B, V-E and VI-A), using the tables and plots from <code>analyze.py</code>. Every number in it was checked against <code>results/analysis/</code> and the run folders. Read these parts closely:</p>
 <ul>
   <li><b>Table V and Fig. 5 (hit ratio):</b> the ceiling (about 780 different files per edge at skew 0.8, so even an endless cache stays near 76%), and why N1 looks better at small caches (the overshoot, Fig. 8).</li>
   <li><b>Tables VI-VII and Fig. 6 (response time):</b> two clusters (HIT and MISS), the median jumping between them, p95 always about twice direct because a MISS crosses the edge's link twice.</li>
   <li><b>The extra TCP round trip:</b> at N3 with a 5% cache, p95 is 443 ms instead of 363 ms. About a quarter of C3's MISSes pay one extra 80 ms round trip, most likely because Linux shrinks the congestion window of a connection that sat idle while the edge waited for the origin (<code>tcp_slow_start_after_idle</code>).</li>
 </ul>
-<div class="box tip"><span class="label">The pay-off rule (Section VIII-A): be able to derive it</span>Direct costs 2<i>d<sub>O</sub></i>. A HIT costs 2<i>d<sub>E</sub></i>. A MISS costs 2<i>d<sub>E</sub></i> + 2(<i>d<sub>E</sub></i> + <i>d<sub>O</sub></i>), because the edge's own fetch crosses the edge link again. With hit ratio <i>h</i>, the CDN wins when <i>h</i>·2<i>d<sub>E</sub></i> + (1&minus;<i>h</i>)(4<i>d<sub>E</sub></i> + 2<i>d<sub>O</sub></i>) &lt; 2<i>d<sub>O</sub></i>, which simplifies to <b><i>h</i> &gt; 2<i>d<sub>E</sub></i> / (<i>d<sub>E</sub></i> + <i>d<sub>O</sub></i>)</b>. Example, N2 and E3: 2·20 / (20 + 50) = 57%. Checked on every client in the 81 CDN runs: right in 236 of 243 cases, the 7 misses all within a point of the line or C3 under N3 (the TCP effect above).</div>
-<p><b>Left for you:</b> read the whole report once, and know the limitations in Section VIII-C (nginx's late size check, only 3 seeds, one laptop, delay only, no loss).</p>
+<div class="box tip"><span class="label">The pay-off rule (Section VI-A): be able to derive it</span>Direct costs 2<i>d<sub>O</sub></i>. A HIT costs 2<i>d<sub>E</sub></i>. A MISS costs 2<i>d<sub>E</sub></i> + 2(<i>d<sub>E</sub></i> + <i>d<sub>O</sub></i>), because the edge's own fetch crosses the edge link again. With hit ratio <i>h</i>, the CDN wins when <i>h</i>·2<i>d<sub>E</sub></i> + (1&minus;<i>h</i>)(4<i>d<sub>E</sub></i> + 2<i>d<sub>O</sub></i>) &lt; 2<i>d<sub>O</sub></i>, which simplifies to <b><i>h</i> &gt; 2<i>d<sub>E</sub></i> / (<i>d<sub>E</sub></i> + <i>d<sub>O</sub></i>)</b>. Example, N2 and E3: 2·20 / (20 + 50) = 57%. Checked on every client in the 81 CDN runs: right in 236 of 243 cases, the 7 misses all within a point of the line or C3 under N3 (the TCP effect above).</div>
+<p><b>Left for you:</b> read the whole report once, and know the limitations in Section VI-C (nginx's late size check, only 3 seeds, one laptop, delay only, no loss).</p>
 
 <!-- ============================================================ -->
 <h2 id="m12"><span class="num">25</span>Your command cheat sheet</h2>

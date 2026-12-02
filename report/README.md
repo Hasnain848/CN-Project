@@ -1,6 +1,6 @@
 # Technical report
 
-LaTeX source of the Project 26 technical report (IEEE conference layout, target 6-10 pages).
+LaTeX source of the Project 26 technical report (IEEE conference layout, 7 pages).
 
 ## Build
 
@@ -21,7 +21,7 @@ On Overleaf: zip the `report/` folder, upload it as a new project, and set `main
 | Path | Contents |
 |---|---|
 | `main.tex` | Preamble, title, authors; includes the sections in order |
-| `sections/00-abstract.tex` ... `09-conclusion.tex` | One file per section, so several people can edit at once |
+| `sections/00-abstract.tex` ... `07-conclusion.tex` | One file per section, so several people can edit at once |
 | `figures/*.pdf` | Plots copied from `results/analysis/plots/` (regenerate with `python3 scripts/analyze.py`, then copy) |
 | `figures/topology.tex` | TikZ topology diagram (used in the report and in the standalone diagram) |
 | `figures/evidence/` | Annotated Wireshark screenshots (PNG) |

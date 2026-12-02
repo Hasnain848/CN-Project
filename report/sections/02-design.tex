@@ -1,0 +1,79 @@
+\section{System Design}
+\label{sec:design}
+
+\begin{figure*}[t]
+  \centering
+  \resizebox{\textwidth}{!}{\input{figures/topology}}
+  \caption{Lab topology. Two routers separate three client subnets from three edge subnets and a service subnet. Each LAN is a Linux bridge (\code{bc10}\dots\code{bs40}) and each host plugs into it with a virtual cable whose bridge end is named after the host (for example \code{pe1}); setting \code{pe1} down is how we fail E1. ``c10 .1'' means 10.26.10.1 on R1's interface \code{c10}.}
+  \label{fig:topology}
+\end{figure*}
+
+\subsection{Network}
+Router R1 serves the three client subnets; R2 serves one subnet per edge and a service subnet with the origin and DNS server (Fig.~\ref{fig:topology}). The routers share a /30 link and use static routes (Fig.~\ref{fig:routes}), so every client request crosses both routers. Each client host stands for the users of one region.
+
+Everything runs on one laptop (Fedora~44, Linux~7.2, 8 CPUs, Docker~29.10, Nginx~1.27). Containers start with no network at all, and our script \code{lab.py} wires them together with Linux network namespaces, bridges and virtual cables, so traffic cannot skip the routers. \code{lab.py verify} passed all 53 checks, including that no path remains when R1 stops forwarding. All our code is standard-library Python except the optional live dashboard, which the measurements do not use.
+
+\begin{figure}[t]
+\centering
+\begin{minipage}{\columnwidth}
+\scriptsize
+\begin{verbatim}
+R1# ip route
+10.26.10.0/24  dev c10  src 10.26.10.1  (connected)
+10.26.20.0/24  dev c20  src 10.26.20.1  (connected)
+10.26.30.0/24  dev c30  src 10.26.30.1  (connected)
+10.26.40.0/24  via 10.26.254.2 dev t0
+10.26.110.0/24 via 10.26.254.2 dev t0
+10.26.120.0/24 via 10.26.254.2 dev t0
+10.26.130.0/24 via 10.26.254.2 dev t0
+10.26.254.0/30 dev t0  src 10.26.254.1  (connected)
+
+R2# ip route
+10.26.10.0/24  via 10.26.254.1 dev t0
+10.26.20.0/24  via 10.26.254.1 dev t0
+10.26.30.0/24  via 10.26.254.1 dev t0
+10.26.40.0/24  dev s40  src 10.26.40.1  (connected)
+10.26.110.0/24 dev e110  src 10.26.110.1  (connected)
+10.26.120.0/24 dev e120  src 10.26.120.1  (connected)
+10.26.130.0/24 dev e130  src 10.26.130.1  (connected)
+10.26.254.0/30 dev t0  src 10.26.254.2  (connected)
+
+C1# traceroute -n -I 10.26.40.10
+ 1  10.26.10.1    0.047 ms     (R1, c10)
+ 2  10.26.254.2   0.011 ms     (R2, t0)
+ 3  10.26.40.10   0.011 ms     (origin)
+\end{verbatim}
+\end{minipage}
+\caption{Routing tables of R1 and R2 and a traceroute from C1 to the origin (no delay added), showing the path through both routers.}
+\label{fig:routes}
+\end{figure}
+
+\subsection{Origin and edges}
+The origin serves 1{,}000 seeded random files of exactly 64\,KiB, each with a recorded SHA-256 hash. The brief mentions images, scripts and video; as in our proposal we used equal-sized files, so a 5\% cache is exactly 50 objects and byte savings equal request savings (Nginx caches by URL, so file type does not matter). Responses carry an \code{ETag} and \code{max-age=86400}, so nothing expires during a run; \code{/short/objects/} serves the same files with \code{max-age=5} to show revalidation.
+
+Each edge is an Nginx cache with its own storage and the URL as cache key. Responses report \code{X-Cache-Status} (HIT, MISS, EXPIRED or REVALIDATED) and the serving edge, and the edge passes the client's \code{X-Request-ID} to the origin so the logs can be matched. A cached object takes 68\,KiB on disk, so budgets of 50, 200 and 500 objects are 3{,}456, 13{,}824 and 34{,}560\,KiB; after a run the caches settle at 50, 203 and 508 objects.
+
+\subsection{DNS redirector}
+The redirector answers for \code{cdn.lab.test} over UDP and TCP port 53 with a 5\,s TTL, choosing by the query's source subnet (Table~\ref{tab:policy}). If the preferred edge is down it gives the next healthy one; with none healthy it answers SERVFAIL, and it refuses unknown subnets. Instead of the suggested \code{dnslib}, we wrote the DNS message handling ourselves (about 530 lines), so there are no dependencies. A health checker requests \code{/healthz} from each edge every second (500\,ms timeout), drops an edge after three failures in a row and restores it after two successes. A round with a dead edge takes about 1.5\,s.
+
+\begin{table}[t]
+  \centering
+  \caption{DNS routing policy for \code{cdn.lab.test}}
+  \label{tab:policy}
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    Source subnet & Group & Preferred & Fallback order \\
+    \midrule
+    10.26.10.0/24 & C1 & E1 (10.26.110.10) & E1, E2, E3 \\
+    10.26.20.0/24 & C2 & E2 (10.26.120.10) & E2, E3, E1 \\
+    10.26.30.0/24 & C3 & E3 (10.26.130.10) & E3, E1, E2 \\
+    other         & --- & \multicolumn{2}{l}{REFUSED} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Workload and clients}
+The scheduler draws 10{,}000 requests from~\eqref{eq:zipf}: 3{,}334 for C1 and 3{,}333 each for C2 and C3. The same seed and skew always give the same schedule, so every setup replays identical requests. Each client sends one request at a time. In CDN mode it asks the redirector directly (so its subnet is visible), reuses the answer for the TTL and keeps one open connection to that edge; in direct mode it talks to the origin. Timeouts are 1\,s to connect and 3\,s per request, and failed requests are counted, never retried. Every request's DNS answer, cache status, edge, hash check and timings are logged.
+
+\subsection{Experiment runner}
+One command runs an experiment: rebuild the lab with empty caches, add the delay on R2 (\code{netem}, both directions, origin only on the service subnet so DNS is never delayed), check every round trip by ping, start DNS and wait for all edges to be healthy, record a snapshot of the setup, optionally start \code{tcpdump}, and run the three clients together while counting each edge's cached files every 2\,s. In failure runs, when the 5{,}000th request finishes, it sets E1's bridge port \code{pe1} down, which to everyone else looks like E1 dying, and plugs it back in afterwards. A run is marked invalid if any request or log is missing. The code has 129 unit tests, and \code{smoke\_check.sh} checks 45 end-to-end properties on the live lab, including MISS then HIT, the 304 revalidation and DNS fallback.

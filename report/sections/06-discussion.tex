@@ -1,0 +1,21 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{When does the CDN pay off?}
+\label{sec:disc-breakeven}
+The response times follow from path lengths. Let $d_E$ be the one-way delay on a client's edge link and $d_O$ the delay on the origin link. A direct request costs about $2d_O$, a HIT $2d_E$, and a MISS $2d_E + 2(d_E + d_O)$, because the edge's fetch crosses the edge link again. With hit ratio $h$, the CDN's mean beats direct access when
+\begin{equation}
+  2d_E\,h + (4d_E + 2d_O)(1-h) < 2d_O
+  \;\Longleftrightarrow\;
+  h > \frac{2d_E}{d_E + d_O}.
+  \label{eq:breakeven}
+\end{equation}
+The threshold depends only on how far the edge is compared with the origin, not on the actual delays. Under N2 and N3 it is 18\% for E1, 33\% for E2 and 57\% for E3; under N1, where the edges are relatively farther, it is 18\%, 46\% and 67\%.
+
+We checked~\eqref{eq:breakeven} for each client in all 81 healthy CDN runs. It predicts each client's mean response time within a median of 2.8\,ms (5.6\%), slightly low because it ignores connection setup, and correctly says whether the client beat direct access in 236 of 243 cases. The seven misses are within one point of the threshold, or are C3 under N3, where the extra TCP round trips raise it. Edge placement therefore matters as much as cache size: under N2 and N3, E3's link is 40\% as long as the origin's, and E3 needs a 57\% hit ratio just to break even.
+
+\subsection{DNS TTL and failover}
+Detection took about 4\,s of the 8\,s failover; the rest was the client's 3\,s timeout and a full TTL on an answer received just before E1's removal. Each part can be shortened at a cost. A shorter TTL means more queries, though at one per client every 5\,s the server has plenty of room. Faster detection risks dropping an edge over one lost check. A client that asks DNS again after a connection failure would move as soon as the server does, and the failed request would still be counted. Real CDNs are slower: resolvers cache answers, some ignore very short TTLs, and the CDN sees the resolver's address, not the client's.
+
+\subsection{Limitations}
+We added only delay (no loss, bandwidth limit or competing traffic), all at R2. Everything shares one laptop; load at the start of each run was at most 2.3 on 8 CPUs (median 0.2), but timing noise is shared between nodes. Files are equal in size, each region has one client sending one request at a time, and caches start empty. Our client reconnects at every TTL expiry, adding slow-start round trips to about 6\% of requests, which a browser would avoid. Small caches overshoot their budget (Section~\ref{sec:res-occ}). The three seeds differ only in their schedules, so the spread reflects the workload more than measurement noise. Building the lab also taught us three things: Nginx closes a connection after 1{,}000 requests (our first client counted that as nine failures per run), a restarted Docker container gets a new network namespace and drops out of the lab (so we fail an edge by unplugging it), and a configured cache size is not what the cache actually holds.

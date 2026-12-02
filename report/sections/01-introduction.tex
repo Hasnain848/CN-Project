@@ -1,26 +1,20 @@
 \section{Introduction}
 \label{sec:intro}
 
-A popular object requested from far away pays the full round trip to its origin server every time. A CDN places caches (\emph{edges}) close to groups of clients and steers each client to one of them, so that repeated requests are answered nearby and the origin sees only the first request for each object~\cite{kurose}. Most CDNs do the steering in DNS: the CDN's authoritative name server looks at where a query comes from and answers with the address of a suitable edge, using a short TTL so that it can change its answer quickly.
+A CDN places caches (\emph{edges}) near groups of users. When a user looks up the site's name, the CDN's DNS server answers with a nearby edge's address~\cite{kurose,rfc1034,rfc1035}. If the edge has the file, it answers at once (a \emph{hit}); otherwise (a \emph{miss}) it fetches the file from the origin once and keeps a copy. The share of hits is the \emph{hit ratio}. A DNS answer may be reused for its time-to-live (TTL), so a short TTL lets the CDN move users quickly when an edge fails. HTTP's \code{Cache-Control: max-age} says how long a copy stays fresh; an expired copy is checked by sending its \code{ETag} in \code{If-None-Match}, and an unchanged file gets a short \code{304 Not Modified}~\cite{rfc9110,rfc9111}.
 
-Project~26 asks how much this saves, and when it does not. Its learning objective is to explain CDN request routing through DNS and the effect of caching on latency and origin load. We built the whole system on one laptop and measured it under controlled conditions:
+Web popularity roughly follows a Zipf law~\cite{breslau}: of $N$ objects, the $i$-th most popular is requested with probability
+\begin{equation}
+  P(i) = \frac{i^{-s}}{\sum_{j=1}^{N} j^{-s}},
+  \label{eq:zipf}
+\end{equation}
+and a higher skew $s$ puts more requests on fewer objects.
 
-\begin{itemize}
-  \item a routed topology with two routers and eight subnets, built from Linux network namespaces, in which every client request crosses both routers;
-  \item an Nginx origin and three independent Nginx edge caches;
-  \item a DNS redirector, written with the Python standard library, that maps each client subnet to its edge, health-checks the edges and skips failed ones;
-  \item a deterministic Zipf workload of 10{,}000 requests over 1{,}000 objects; and
-  \item an experiment runner that resets the lab, applies a delay profile, replays the workload, fails an edge on cue and checks every run.
-\end{itemize}
-Of the brief's optional advanced features, we carried out the cache-size and eviction experiments: three cache budgets per edge, with each edge's occupancy sampled every 2\,s and compared with its budget.
-
-We report cache hit ratio, origin request and byte offload, response-time percentiles for direct and CDN access, DNS routing correctness and failover time across 117 runs, with packet traces as evidence. Our main findings are:
+Project~26 asks how much a CDN saves, and when it does not. We built one on a laptop, added delay with Linux \code{tc netem}~\cite{netem,tc}, and measured 117 runs. Of the optional features we did the cache-size experiments. The main findings:
 
 \begin{enumerate}
-  \item Hit ratio rises with popularity skew and cache budget, from 15.7\% (skew 0.6, 5\% cache) to 80.6\% (skew 1.0, 50\%). Origin request offload equals the hit ratio exactly.
-  \item The CDN lowers mean and median response time only above a break-even hit ratio. A path model predicts this threshold from the link delays (Section~\ref{sec:disc-breakeven}). The 95th percentile is always worse than going direct, because a miss travels further than a direct request.
-  \item Failover takes about 8\,s. Health detection takes about 4\,s, but clients keep using the cached DNS answer for up to one TTL (5\,s) after their last lookup, and lose 6--8 requests to timeouts.
-  \item Nginx enforces its cache size only every 10\,s or so, so small caches hold up to 2.8 times their budget on fast links. This raises their hit ratio and must be reported with it.
+  \item Hit ratio grows with skew and cache size, from 15.7\% (skew 0.6, 5\% cache) to 80.6\% (skew 1.0, 50\%). Origin requests drop by exactly the hit ratio.
+  \item The CDN lowers mean and median response time only above a break-even hit ratio that a simple path model predicts (Section~\ref{sec:disc-breakeven}). The 95th percentile is always worse than going direct.
+  \item Failover takes about 8\,s: about 4\,s to detect the failure, plus clients reusing their cached DNS answer for up to one 5\,s TTL. Each failure cost 6 to 8 requests.
+  \item Nginx enforces cache size only every 10\,s or so, so small caches held up to 2.8 times their budget on fast links, which raised their hit ratio.
 \end{enumerate}
-
-Section~\ref{sec:background} reviews the protocols involved, Sections~\ref{sec:design} and~\ref{sec:impl} describe the design and its implementation, Section~\ref{sec:method} gives the experimental method, Section~\ref{sec:evidence} the packet evidence, Section~\ref{sec:results} the results, and Section~\ref{sec:discussion} discusses them and the limits of the lab.
