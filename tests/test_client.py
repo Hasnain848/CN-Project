@@ -3,6 +3,7 @@
 
 import hashlib
 import socket
+import struct
 import sys
 import threading
 import time
@@ -144,6 +145,26 @@ class ClientTests(unittest.TestCase):
             "127.0.0.1", port=self.port, on_record=seen.append)
         self.assertEqual([r["sequence"] for r in seen], [0, 1, 2])
 
+    def test_unknown_mode_raises(self):
+        """run_client_schedule rejects unsupported modes before issuing HTTP."""
+        with self.assertRaises(ValueError):
+            scheduler.run_client_schedule(
+                "c1", requests_for(["/objects/obj-0001"]), "bogus", None, "127.0.0.1", port=self.port)
+
+    def test_dns_resolve_validation_errors(self):
+        """dns_resolve rejects truncated packets, ID mismatches, and SERVFAIL."""
+        for payload, expected in [
+            (b"\x00" * 5, "too short"),
+            (struct.pack("!HHHHHH", 0x9999, 0x8180, 1, 1, 0, 0), "does not match"),
+            (struct.pack("!HHHHHH", 0x1234, 0x8182, 1, 0, 0, 0), "SERVFAIL"),
+        ]:
+            fake_sock = mock.MagicMock()
+            fake_sock.recvfrom.return_value = (payload, ("127.0.0.1", 53))
+            with mock.patch.object(scheduler.socket, "socket", return_value=fake_sock), \
+                    mock.patch.object(scheduler.random, "randint", return_value=0x1234):
+                with self.assertRaisesRegex(ValueError, expected):
+                    scheduler.dns_resolve("127.0.0.1", "cdn.lab.test")
+
 
 class SummaryTests(unittest.TestCase):
     def record(self, **kw):
@@ -171,6 +192,39 @@ class SummaryTests(unittest.TestCase):
     def test_direct_mode_has_no_hit_ratio(self):
         s = scheduler.summarize([self.record(cache_status="")])
         self.assertIsNone(s["hit_ratio"])
+
+    def test_empty_records_summary(self):
+        """Summarizing zero attempts returns zero counts and None latency fields."""
+        s = scheduler.summarize([])
+        self.assertEqual(s["attempts"], 0)
+        self.assertEqual(s["succeeded"], 0)
+        self.assertEqual(s["failed"], 0)
+        self.assertIsNone(s["hit_ratio"])
+        self.assertIsNone(s["p50_ms"])
+        self.assertIsNone(s["p95_ms"])
+        self.assertEqual(s["dns_lookups"], 0)
+
+    def test_hash_mismatch_counted_as_error(self):
+        """HTTP 200 with hash_ok=False is classified as a hash mismatch error."""
+        s = scheduler.summarize([self.record(success=False, hash_ok=False)])
+        self.assertEqual(s["failed"], 1)
+        self.assertEqual(s["hash_mismatches"], 1)
+        self.assertEqual(s["errors"], {"hash mismatch": 1})
+
+    def test_latency_and_dns_percentiles(self):
+        """Summary computes hit/miss/DNS medians and connection reuse count."""
+        records = [
+            self.record(cache_status="HIT", http_duration_ms=5.0, dns_server="10.26.40.53",
+                        dns_duration_ms=1.5, connection_reused=False),
+            self.record(cache_status="HIT", http_duration_ms=15.0),
+            self.record(cache_status="MISS", http_duration_ms=40.0),
+        ]
+        s = scheduler.summarize(records)
+        self.assertEqual(s["hit_p50_ms"], 5.0)
+        self.assertEqual(s["miss_p50_ms"], 40.0)
+        self.assertEqual(s["dns_lookups"], 1)
+        self.assertEqual(s["dns_p50_ms"], 1.5)
+        self.assertEqual(s["reused_connections"], 2)
 
 
 if __name__ == "__main__":
