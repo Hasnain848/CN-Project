@@ -65,12 +65,18 @@ class RunError(RuntimeError):
 # ---------------------------------------------------------------------------
 
 def run_id(mode, skew, seed, capacity, profile, limit=None):
+    """Build the canonical run identifier, e.g. ``cdn-z0.8-s42-c20-N1``."""
     cap = "" if mode == "direct" else f"-c{capacity}"
     suffix = f"-L{limit}" if limit else ""
     return f"{mode}-z{skew}-s{seed}{cap}-{profile}{suffix}"
 
 
 def spec(mode, skew, seed, capacity, profile, limit=None, fail_at=None):
+    """Validate run parameters and return a run specification dictionary.
+
+    In ``fail`` mode, ``fail_at`` defaults to ``FAIL_AT`` (5,000 completions)
+    for full runs or half of total expected attempts when ``limit`` is set.
+    """
     if mode not in ("direct", "cdn", "fail"):
         raise RunError(f"unknown mode {mode!r}")
     if mode != "direct" and capacity not in CAPACITIES:
@@ -93,7 +99,12 @@ def spec(mode, skew, seed, capacity, profile, limit=None, fail_at=None):
 
 
 def matrix():
-    """The 117 runs, in a fixed shuffled order (seeded) to spread host-load bias."""
+    """Return the 117-run matrix in a fixed seeded shuffle order.
+
+    Per (seed, profile): 3 direct runs + 9 CDN runs (3 skews x 3 capacities)
+    + 1 failure run (skew 0.8, capacity 20) = 13 runs, across 3 seeds x 3
+    profiles = 117 runs total.  Shuffled with seed 26 to spread host-load bias.
+    """
     runs = []
     for seed in SEEDS:
         for profile in DELAYS:
@@ -442,6 +453,13 @@ def origin_stats(out, rid):
 
 
 def failure_timeline(out, records):
+    """Compute E1 failover timing metrics relative to ``unplugged_unix``.
+
+    Correlates ``failure-trigger.json``, ``dns-events.jsonl`` (probes, health
+    exclusion, C1 queries), and client attempt records to report millisecond
+    offsets for first failed probe, DNS exclusion, first fallback DNS answer,
+    and first C1 fallback HTTP success.
+    """
     trigger = json.loads((out / "failure-trigger.json").read_text()) \
         if (out / "failure-trigger.json").exists() else None
     if not trigger or trigger.get("returncode"):
@@ -494,7 +512,14 @@ def failure_timeline(out, records):
 
 
 def analyse(out):
-    """Recompute summary.json and validation.json from the raw artifacts in `out`."""
+    """Recompute summary.json and validation.json from the raw artifacts in `out`.
+
+    Hard failures (record counts, duplicate request IDs, non-zero client exit
+    codes, failed RTT checks, hash mismatches, missing fail-mode events, or
+    missing/empty artifacts) populate ``reasons`` and mark ``valid=False``.
+    Non-fatal discrepancies (healthy-run errors or origin/edge count mismatch)
+    are recorded in ``warnings``.
+    """
     meta = json.loads((out / "metadata.json").read_text())
     rid, mode = meta["run_id"], meta["mode"]
     reasons, warnings = [], []
