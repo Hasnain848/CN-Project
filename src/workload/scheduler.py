@@ -50,7 +50,11 @@ DNS_TTL = 5
 # ---------------------------------------------------------------------------
 
 def zipf_probabilities(skew, n=OBJECT_COUNT):
-    """Return normalized Zipf probabilities for ranks 1..n."""
+    """Return normalized finite-Zipf probabilities for ranks ``1..n``.
+
+    Each rank ``i`` receives weight ``1 / i**skew``, normalized by the
+    sum of weights across all ``n`` objects.
+    """
     raw = [1.0 / (i ** skew) for i in range(1, n + 1)]
     total = sum(raw)
     return [p / total for p in raw]
@@ -68,7 +72,11 @@ def zipf_cdf(probs):
 
 
 def sample_zipf(cdf, rng):
-    """Sample one rank (1-based) from the Zipf CDF using inverse transform."""
+    """Sample one 1-based rank from ``cdf`` using inverse transform sampling.
+
+    Draws ``u ~ Uniform(0, 1)`` and binary-searches for the smallest index
+    ``lo`` with ``cdf[lo] >= u``, returning ``lo + 1`` as the 1-based rank.
+    """
     u = rng.random()
     # Binary search for the first CDF value >= u
     lo, hi = 0, len(cdf) - 1
@@ -78,7 +86,7 @@ def sample_zipf(cdf, rng):
             lo = mid + 1
         else:
             hi = mid
-    return lo + 1  # Convert to 1-based rank
+    return lo + 1  # Convert 0-based CDF index to 1-based rank
 
 
 def generate_schedule(seed, skew, output_dir=None):
@@ -123,7 +131,7 @@ def generate_schedule(seed, skew, output_dir=None):
         "clients": clients,
     }
 
-    # Compute deterministic hash of the schedule content
+    # Compute deterministic SHA-256 over the canonical JSON (with schedule_hash="")
     content = json.dumps(schedule, sort_keys=True).encode()
     schedule["schedule_hash"] = hashlib.sha256(content).hexdigest()
 
@@ -147,7 +155,7 @@ def generate_schedule(seed, skew, output_dir=None):
 # ---------------------------------------------------------------------------
 
 def dns_resolve(server_ip, domain, port=DNS_PORT, timeout=CONNECT_TIMEOUT):
-    """Send a DNS A query and return (ip_address, duration_ms) or raise."""
+    """Send a UDP DNS A query and return ``(ip_address, duration_ms, ttl)`` or raise."""
     # Build query packet
     txn_id = random.randint(0, 65535)
     flags = 0x0100  # RD
@@ -436,7 +444,11 @@ def percentile(values, pct):
 
 
 def summarize(records):
-    """Aggregate attempt records into counts, hit ratio and latency figures."""
+    """Aggregate attempt records into counts, hit ratio, and latency figures.
+
+    ``hit_ratio`` is ``None`` when no responses carry ``X-Cache-Status``
+    (e.g. in direct-origin mode).
+    """
     ok = [r for r in records if r["success"]]
     errors = {}
     for r in records:
