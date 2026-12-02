@@ -404,6 +404,11 @@ def plots(rows, aggs):
     out = OUT / "plots"
     out.mkdir(exist_ok=True)
 
+    def save(fig, name):
+        # PNG for Markdown and screens, PDF (vector) for the LaTeX report.
+        fig.savefig(out / name)
+        fig.savefig((out / name).with_suffix(".pdf"))
+
     def line_panels(metric, scale, ylabel, title, name, ylim=None):
         fig, axes = plt.subplots(1, 3, figsize=(9.5, 3.2), sharey=True)
         for ax, p in zip(axes, P):
@@ -425,13 +430,14 @@ def plots(rows, aggs):
         axes[0].legend(loc="upper left", fontsize=8)
         fig.suptitle(title, x=0.01, ha="left", fontsize=11)
         fig.tight_layout()
-        fig.savefig(out / name)
+        save(fig, name)
         plt.close(fig)
 
     line_panels("hit_ratio", 100, "hit ratio (%)", "Cache hit ratio by cache budget and skew (mean ± sd, 3 seeds)",
                 "hit_ratio.png", (0, 100))
     # Request offload equals the hit ratio in healthy runs (see report.md), so it gets no separate plot.
     (out / "offload.png").unlink(missing_ok=True)
+    (out / "offload.pdf").unlink(missing_ok=True)
 
     # Latency: direct vs CDN by profile at skew 0.8, p50 and p95 as two panels (never two y-axes).
     fig, axes = plt.subplots(1, 2, figsize=(9.5, 3.4))
@@ -458,11 +464,11 @@ def plots(rows, aggs):
     axes[0].legend(fontsize=8, loc="upper left")
     fig.suptitle("Response time, skew 0.8 (mean ± sd, 3 seeds)", x=0.01, ha="left", fontsize=11)
     fig.tight_layout()
-    fig.savefig(out / "latency.png")
+    save(fig, "latency.png")
     plt.close(fig)
 
     # Occupancy relative to budget.
-    fig, ax = plt.subplots(figsize=(6.5, 3.3))
+    fig, ax = plt.subplots(figsize=(4.8, 3.0))
     for i, p in enumerate(P):
         vals = []
         for c in C:
@@ -477,18 +483,18 @@ def plots(rows, aggs):
                         textcoords="offset points", ha="center", fontsize=7, color=TEXT2)
     ax.axhline(1, color=TEXT2, lw=1, ls="--", zorder=0)
     ax.set_xlim(-0.5, 2.85)
-    ax.annotate("budget", (2.42, 1), xytext=(0, 3), textcoords="offset points", fontsize=8, color=TEXT2)
+    ax.annotate("budget", (2.42, 1), xytext=(0, -10), textcoords="offset points", fontsize=8, color=TEXT2)
     ax.set_xticks(range(3), [f"{c}% ({c * 10} objects)" for c in C])
     ax.set_ylabel("mean files held / budget")
     ax.grid(axis="x", visible=False)
     ax.legend(fontsize=8, loc="upper center")
-    ax.set_title("Cache occupancy during runs vs. nominal budget (all skews)", loc="left")
+    ax.set_title("Cache occupancy vs. budget (all skews)", loc="left")
     fig.tight_layout()
-    fig.savefig(out / "occupancy.png")
+    save(fig, "occupancy.png")
     plt.close(fig)
 
     # Failure timeline: milestones per profile.
-    fig, ax = plt.subplots(figsize=(8, 2.8))
+    fig, ax = plt.subplots(figsize=(5.2, 3.2))
     steps = [("first_failed_probe_ms", "first failed probe"), ("exclusion_ms", "E1 excluded"),
              ("first_fallback_dns_answer_ms", "C1 gets fallback answer"),
              ("first_c1_fallback_success_ms", "C1 first success via E2")]
@@ -504,10 +510,10 @@ def plots(rows, aggs):
     ax.set_xlabel("seconds after E1 was unplugged")
     ax.set_xlim(left=0)
     ax.grid(axis="y", visible=False)
-    ax.legend(fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.32), ncol=4)
+    ax.legend(fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.27), ncol=2)
     ax.set_title("E1 failover milestones (mean ± sd, 3 seeds)", loc="left")
     fig.tight_layout()
-    fig.savefig(out / "failover.png")
+    save(fig, "failover.png")
     plt.close(fig)
     return sorted(p.name for p in out.glob("*.png"))
 

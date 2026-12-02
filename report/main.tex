@@ -1,0 +1,53 @@
+% Mini-CDN (Project 26) technical report, CS-3001 Computer Networks, Fall 2026.
+% Build: see report/README.md (latexmk, or upload the report/ folder to Overleaf).
+\documentclass[conference,10pt]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,calc,fit,backgrounds,arrows.meta}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+
+% Visible reminder for work that is still open. Remove every use before submission:
+%   grep -rn '\\TODO' report/
+\newcommand{\TODO}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
+
+% Small helpers for consistent notation.
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\pmsd}[2]{#1\,$\pm$\,#2}
+
+\begin{document}
+
+\title{Mini-CDN: DNS-Based Request Routing and Edge Caching\\
+\large Measured on a Two-Router Linux Namespace Lab}
+
+\author{
+\IEEEauthorblockN{Muhammad Ibrahim (24K-0649) \quad Muhammad Hasnain Siddiqui (24K-0516) \quad Obaid Ullah (24K-0793)}
+\IEEEauthorblockA{CS-3001 Computer Networks, Fall 2026 --- Project 26\\
+FAST-NUCES Karachi}
+}
+
+\maketitle
+
+\input{sections/00-abstract}
+\input{sections/01-introduction}
+\input{sections/02-background}
+\input{sections/03-design}
+\input{sections/04-implementation}
+\input{sections/05-methodology}
+\input{sections/06-evidence}
+\input{sections/07-results}
+\input{sections/08-discussion}
+\input{sections/09-conclusion}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

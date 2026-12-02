@@ -1,0 +1,31 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{When does the CDN pay off?}
+\label{sec:disc-breakeven}
+The response times in Section~\ref{sec:results} follow from path lengths. Let $d_E$ be the one-way delay added on a client's edge link and $d_O$ that on the origin link. A direct request costs about $2d_O$, a HIT $2d_E$, and a MISS $2d_E + 2(d_E + d_O)$, because the fetch from the origin crosses the edge's link again. With hit ratio $h$, the CDN's mean beats direct access when
+\begin{equation}
+  2d_E\,h + (4d_E + 2d_O)(1-h) < 2d_O
+  \;\Longleftrightarrow\;
+  h > \frac{2d_E}{d_E + d_O}.
+  \label{eq:breakeven}
+\end{equation}
+The threshold depends only on how far the edge is relative to the origin, not on the absolute delays. Under N2 and N3 it is 18\% for E1, 33\% for E2 and 57\% for E3; under N1, where the edges are relatively farther away, it is 18\%, 46\% and 67\%.
+
+We checked~\eqref{eq:breakeven} per client in all 81 healthy-CDN runs, using each client's own hit ratio. The model predicts each client's mean response time within a median of 2.8\,ms (5.6\%). It is always slightly low, because it ignores connection setup and TCP's extra round trips. It also predicts correctly whether the client was faster or slower than direct access in 236 of 243 cases. The seven exceptions have hit ratios within one point of the threshold, or are C3 under N3, where the extra TCP round trips noted in Section~\ref{sec:results} push the real threshold up. The practical lesson is that edge placement matters as much as cache size: under N2 and N3, E3, whose link is 40\% as long as the origin's, needs a 57\% hit ratio just to break even. In a real deployment such an edge would need much more cache, or should not serve that region.
+
+\subsection{DNS TTL and failover}
+Failover took about 8\,s, of which health detection was only about 4\,s. Two things in the client added the rest: the 3\,s timeout on the request in flight, and the full TTL of a DNS answer obtained just before the exclusion. The general bound is roughly detection time plus one TTL. Each of the three parts can be shortened, and each has a cost. A shorter TTL costs more DNS queries; at 5\,s each client sent only one query per 5\,s, so the redirector could afford a much shorter one. Faster detection, through shorter probe intervals or fewer failures before exclusion, risks excluding an edge for a single lost probe. A client that resolves the name again after a connection failure would move as soon as the redirector does. This is not a hidden retry, since the failed attempt is still counted. Real deployments are slower than our lab. Recursive resolvers cache answers, some ignore very short TTLs, and the CDN only sees the resolver's address.
+
+\subsection{Limitations}
+\begin{itemize}
+  \item \emph{Delay only.} The profiles add propagation delay; there is no loss, bandwidth limit or cross traffic, so queueing and retransmission effects are absent. All delay is added at R2.
+  \item \emph{One host.} All routers, servers and clients share one laptop's CPU and kernel. The one-minute load average at the start of each run was at most 2.3 on 8 CPUs (median 0.2), but processing jitter is not independent between nodes.
+  \item \emph{Simple workload.} Objects are equal in size, each region has a single client issuing one request at a time, and caches start cold in every run.
+  \item \emph{Client behaviour.} Our client opens a new connection at every TTL expiry even when the answer is unchanged, which adds slow-start round trips to about 6\% of requests. A browser would keep the connection.
+  \item \emph{Cache sizing.} Nginx's delayed eviction lets small caches exceed their budget, which raises their hit ratio on fast links (Section~\ref{sec:res-occ}). We report occupancy rather than correct for it.
+  \item \emph{Three repetitions.} The seeds differ only in their schedules; the spread therefore reflects workload variation more than measurement noise.
+\end{itemize}
+
+\subsection{Lessons from building the lab}
+Three problems cost us the most time, and each taught us something about the systems involved. Nginx closes a keep-alive connection after 1{,}000 requests, and our first client counted the resulting error as a failed request. Restarting a Docker container gives it a new network namespace, which silently detaches it from the lab, so we fail an edge by setting its bridge port down instead. And Nginx's cache size is enforced by a background process, not on insertion, so a configured limit is not the occupancy actually held. We found each of these only because every attempt, error and cached file was logged and counted.

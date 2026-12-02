@@ -1,0 +1,74 @@
+% Topology, addressing, ports and flows. Included by sections/03-design.tex
+% and by figures/topology-standalone.tex (separate architecture deliverable).
+\begin{tikzpicture}[
+  font=\scriptsize, >=Stealth,
+  host/.style={draw, rounded corners=2pt, fill=#1, minimum width=2.45cm,
+               minimum height=0.95cm, align=center, inner sep=2pt},
+  host/.default=white,
+  router/.style={draw, circle, fill=gray!18, minimum size=1.2cm, align=center,
+                 font=\footnotesize\bfseries},
+  bridge/.style={draw, fill=gray!8, minimum width=1.3cm, minimum height=0.42cm,
+                 font=\tiny, inner sep=1pt},
+  link/.style={thick},
+  shaped/.style={very thick, orange!85!black},
+  lbl/.style={font=\tiny, inner sep=1pt, fill=white},
+]
+  % ---- client side (R1) ----
+  \node[host=blue!6] (c1) at (0, 2.5)  {\textbf{C1} client group\\10.26.10.10/24};
+  \node[host=blue!6] (c2) at (0, 0)    {\textbf{C2} client group\\10.26.20.10/24};
+  \node[host=blue!6] (c3) at (0,-2.5)  {\textbf{C3} client group\\10.26.30.10/24};
+  \node[router] (r1) at (4.4, 0) {R1};
+
+  \draw[link] (c1.east) -- node[lbl, pos=0.4, above=1pt, sloped] {10.26.10.0/24}
+              node[lbl, pos=0.82, above=1pt, sloped] {c10 .1} (r1);
+  \draw[link] (c2.east) -- node[lbl, pos=0.4, above=1pt] {10.26.20.0/24}
+              node[lbl, pos=0.82, above=1pt] {c20 .1} (r1);
+  \draw[link] (c3.east) -- node[lbl, pos=0.4, below=1pt, sloped] {10.26.30.0/24}
+              node[lbl, pos=0.82, below=1pt, sloped] {c30 .1} (r1);
+
+  % ---- transit ----
+  \node[router] (r2) at (9.0, 0) {R2};
+  \draw[link] (r1) -- node[lbl, above=1pt] {transit 10.26.254.0/30}
+              node[lbl, pos=0.2, below=1pt] {t0 .1}
+              node[lbl, pos=0.8, below=1pt] {t0 .2} (r2);
+
+  % ---- server side (R2) ----
+  \node[host=green!9] (e1) at (14.2, 3.6)  {\textbf{E1} edge cache (Nginx)\\10.26.110.10/24};
+  \node[host=green!9] (e2) at (14.2, 1.8) {\textbf{E2} edge cache (Nginx)\\10.26.120.10/24};
+  \node[host=green!9] (e3) at (14.2, 0)    {\textbf{E3} edge cache (Nginx)\\10.26.130.10/24};
+  \node[bridge] (bs40) at (11.6,-2.5) {bridge bs40};
+  \node[host=yellow!14] (origin) at (14.2,-1.8) {\textbf{Origin} (Nginx)\\10.26.40.10/24};
+  \node[host=yellow!14] (dns)    at (14.2,-3.3) {\textbf{DNS redirector}\\10.26.40.53/24};
+
+  \draw[shaped] (r2) -- node[lbl, pos=0.58, above=1pt, sloped] {e110 .110.1}
+                node[lbl, pos=0.9, above=1pt, sloped] {$d_{E1}$} (e1.west);
+  \draw[shaped] (r2) -- node[lbl, pos=0.58, above=1pt, sloped] {e120 .120.1}
+                node[lbl, pos=0.9, above=1pt, sloped] {$d_{E2}$} (e2.west);
+  \draw[shaped] (r2) -- node[lbl, pos=0.58, above=1pt] {e130 .130.1}
+                node[lbl, pos=0.9, above=1pt] {$d_{E3}$} (e3.west);
+  \draw[link] (r2) -- node[lbl, pos=0.5, below=2pt, sloped] {s40 .40.1} (bs40);
+  \draw[shaped] (bs40.east) -- node[lbl, pos=0.55, above=1pt, sloped] {$d_{O}$} (origin.west);
+  \draw[link] (bs40.east) -- node[lbl, pos=0.6, below=1pt, sloped] {unshaped} (dns.west);
+
+  % ---- legend: shaping and flows ----
+  \node[anchor=north west, align=left, font=\scriptsize, draw=gray!60, rounded corners=2pt,
+        inner sep=4pt] (legend) at (-1.25,-3.85) {%
+    \begin{tabular}{@{}l@{\hspace{4pt}}l@{\hspace{6pt}}l@{\hspace{6pt}}l@{}}
+      \multicolumn{4}{@{}l}{\textbf{Flows} (every client--server packet crosses R1 and R2)}\\
+      1 & C$k$ $\rightarrow$ DNS        & UDP/TCP 53 & A query for \code{cdn.lab.test}; answer = edge of C$k$'s subnet, TTL 5\,s\\
+      2 & C$k$ $\rightarrow$ edge       & TCP 80     & HTTP/1.1 \code{GET /objects/obj-NNNN} (keep-alive)\\
+      3 & edge $\rightarrow$ origin     & TCP 80     & on a miss: \code{GET}; on a stale copy: \code{If-None-Match} $\rightarrow$ \code{304}\\
+      4 & DNS $\rightarrow$ edges       & TCP 80     & \code{GET /healthz} every 1\,s, 500\,ms timeout\\
+      5 & C$k$ $\rightarrow$ origin     & TCP 80     & direct-to-origin baseline runs only\\
+    \end{tabular}};
+  \node[anchor=north west, align=left, font=\scriptsize, draw=gray!60, rounded corners=2pt,
+        inner sep=4pt, right=0.3cm of legend.north east, anchor=north west] {%
+    \begin{tabular}{@{}l@{}}
+      \textbf{Delay} (\code{tc netem} on R2)\\
+      \tikz[baseline=-0.5ex]\draw[shaped] (0,0) -- (0.6,0); one-way delay $d$ added\\
+      \quad in \emph{each} direction (egress\\
+      \quad netem, ingress IFB + netem).\\
+      On s40 only packets to/from\\
+      \quad 10.26.40.10 are delayed.
+    \end{tabular}};
+\end{tikzpicture}

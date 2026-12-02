@@ -1,0 +1,7 @@
+\begin{abstract}
+Content delivery networks (CDNs) cut latency and origin load by sending each client to a nearby cache, usually by answering its DNS query with the address of an edge server. We built a three-edge CDN on one laptop: two Linux routers in network namespaces, eight subnets, an Nginx origin, three Nginx \code{proxy\_cache} edges, a standard-library Python DNS redirector with health checks, and a Zipf workload generator. Link delay is added with \code{tc netem} at the server-side router. We ran 117 experiments (1.17 million requests): a direct-to-origin baseline and the CDN under three Zipf skews, three cache budgets and three delay profiles, three seeds each, plus nine runs in which an edge fails mid-run. The cache hit ratio ranged from 15.7\% to 80.6\%, and origin requests fell by exactly the number of hits. With a large cache the mean response time dropped by up to 49\% and the median by up to 80\%, but the 95th percentile always rose above direct access, because a cache miss crosses the edge's link twice. A simple path model predicts the hit ratio at which the CDN starts to pay off, and the measurements agree with it. Every one of 16{,}616 DNS answers followed the routing policy. After an edge failure, its clients recovered in about 8\,s, a time set by the client timeout and the 5\,s DNS TTL rather than by health detection.
+\end{abstract}
+
+\begin{IEEEkeywords}
+content delivery network, DNS request routing, HTTP caching, Zipf workload, failover, network emulation
+\end{IEEEkeywords}

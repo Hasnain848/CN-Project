@@ -1,0 +1,75 @@
+\section{System Design}
+\label{sec:design}
+
+\begin{figure*}[t]
+  \centering
+  \resizebox{\textwidth}{!}{\input{figures/topology}}
+  \caption{Lab topology. Two routers (Linux network namespaces) separate three client subnets from three edge subnets and a service subnet. Every LAN segment is a Linux bridge inside a separate \emph{fabric} namespace (\code{bc10}\dots\code{bs40}). Each host attaches to its bridge with a veth pair whose bridge-side end is named after the host (for example \code{pe1}); setting \code{pe1} down is how we fail E1. Interface names and router addresses are shown at the router end of each link ("c10 .1" is 10.26.10.1 on R1's interface \code{c10}).}
+  \label{fig:topology}
+\end{figure*}
+
+\subsection{Topology and addressing}
+Fig.~\ref{fig:topology} shows the lab. Client router R1 serves three client subnets; server router R2 serves one subnet per edge and a service subnet holding the origin and the DNS redirector. The routers are joined by a /30 transit link and use static routes: R1 routes the four server-side /24s via 10.26.254.2, and R2 routes the three client /24s via 10.26.254.1. Every host has a single interface \code{eth0} with its router as default gateway. Clients therefore always reach a server through R1, the transit link and R2 (a traceroute from C1 to the origin shows 10.26.10.1, 10.26.254.2, 10.26.40.10), and edge-to-origin traffic crosses R2. Each of the three client hosts stands for a group of users in one region. Fig.~\ref{fig:routes} shows both routing tables and the traceroute, as recorded by \code{lab.py verify} and in every run's snapshot.
+
+\begin{figure}[t]
+\centering
+\begin{minipage}{\columnwidth}
+\scriptsize
+\begin{verbatim}
+R1# ip route
+10.26.10.0/24  dev c10  src 10.26.10.1  (connected)
+10.26.20.0/24  dev c20  src 10.26.20.1  (connected)
+10.26.30.0/24  dev c30  src 10.26.30.1  (connected)
+10.26.40.0/24  via 10.26.254.2 dev t0
+10.26.110.0/24 via 10.26.254.2 dev t0
+10.26.120.0/24 via 10.26.254.2 dev t0
+10.26.130.0/24 via 10.26.254.2 dev t0
+10.26.254.0/30 dev t0  src 10.26.254.1  (connected)
+
+R2# ip route
+10.26.10.0/24  via 10.26.254.1 dev t0
+10.26.20.0/24  via 10.26.254.1 dev t0
+10.26.30.0/24  via 10.26.254.1 dev t0
+10.26.40.0/24  dev s40  src 10.26.40.1  (connected)
+10.26.110.0/24 dev e110  src 10.26.110.1  (connected)
+10.26.120.0/24 dev e120  src 10.26.120.1  (connected)
+10.26.130.0/24 dev e130  src 10.26.130.1  (connected)
+10.26.254.0/30 dev t0  src 10.26.254.2  (connected)
+
+C1# traceroute -n -I 10.26.40.10
+ 1  10.26.10.1    0.047 ms     (R1, c10)
+ 2  10.26.254.2   0.011 ms     (R2, t0)
+ 3  10.26.40.10   0.011 ms     (origin)
+\end{verbatim}
+\end{minipage}
+\caption{Static routing tables of R1 and R2 and a traceroute from C1 to the origin (no delay profile applied), showing the path through both routers.}
+\label{fig:routes}
+\end{figure}
+
+\subsection{Components}
+\textbf{Origin.} An Nginx server holds the catalogue of 1{,}000 objects under \code{/objects/}. Responses carry an \code{ETag}, \code{Cache-Control: public, max-age=86400} so that no object expires during a run, and \code{X-Origin: true}. A second path, \code{/short/objects/}, serves the same files with \code{max-age=5} for the revalidation demonstration. The brief describes an origin holding images, scripts and video segments. We used 1{,}000 opaque objects of exactly 64\,KiB instead, as stated in our proposal. With equal sizes, a budget of 5\% of the catalogue is exactly 50 objects, and byte offload equals request offload, so each hit ratio can be read directly. Nginx caches by URI and ignores the content type, so the type of file would not change the behaviour we measure; only object sizes would.
+
+\textbf{Edges.} Each edge is an Nginx reverse proxy with its own \code{proxy\_cache} storage; the edges share no state. The cache key is the request URI, so all clients of an edge share one copy of each object. Every response carries \code{X-Cache-Status} (HIT, MISS, EXPIRED, REVALIDATED) and \code{X-Edge-ID}. Stale entries are revalidated with a conditional request (\code{proxy\_cache\_revalidate on}). The edge forwards the client's \code{X-Request-ID} to the origin, so origin log entries can be matched to client attempts. A \code{/healthz} location answers 200 without touching the cache.
+
+\textbf{DNS redirector.} The redirector is authoritative for \code{cdn.lab.test} only and answers over UDP and TCP on port 53 with a 5\,s TTL. It picks an answer by the source subnet of the query (Table~\ref{tab:policy}): the region's own edge if it is healthy, otherwise the next healthy edge in a fixed cyclic order. The brief suggests the \code{dnslib} library; we encode and decode DNS messages ourselves with the Python standard library. This keeps the project free of dependencies and puts the message format in our own code. It answers SERVFAIL when no edge is healthy and REFUSED to unknown subnets and other names. A health monitor sends \code{GET /healthz} to each edge every second with a 500\,ms timeout, excludes an edge after three consecutive failures and restores it after two consecutive successes.
+
+\textbf{Clients.} Each client replays a saved schedule of requests one at a time. In CDN mode it resolves \code{cdn.lab.test} by querying the redirector directly, so the query's source address identifies its subnet. It reuses the answer until its TTL expires, and keeps one keep-alive connection to the answered edge, replaced when a new answer arrives. In direct mode it keeps one connection to the origin. It never retries: a failed or timed-out request counts as an attempt and is recorded with its error.
+
+\begin{table}[t]
+  \centering
+  \caption{DNS routing policy for \code{cdn.lab.test}}
+  \label{tab:policy}
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    Source subnet & Group & Preferred & Fallback order \\
+    \midrule
+    10.26.10.0/24 & C1 & E1 (10.26.110.10) & E1, E2, E3 \\
+    10.26.20.0/24 & C2 & E2 (10.26.120.10) & E2, E3, E1 \\
+    10.26.30.0/24 & C3 & E3 (10.26.130.10) & E3, E1, E2 \\
+    other         & --- & \multicolumn{2}{l}{REFUSED} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Design rules}
+Four rules keep the measurements honest. (1)~No shortcut paths: containers start with no network at all, and the only interfaces they get are the ones the lab script attaches, so traffic cannot bypass the routers through a Docker bridge. (2)~Determinism: a schedule depends only on its seed and skew, so the direct baseline and every CDN configuration replay exactly the same requests. (3)~No hidden retries: errors are measurements, never discarded. (4)~Independent edges with a URI cache key, so that each edge's hit ratio depends only on its own clients' requests.

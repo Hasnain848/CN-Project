@@ -1,0 +1,19 @@
+\section{Background}
+\label{sec:background}
+
+\subsection{DNS as a redirection mechanism}
+A DNS resolver asks an authoritative server for a name's address records~\cite{rfc1034,rfc1035}. The answer carries a time-to-live (TTL) that tells the resolver how long it may reuse it. A CDN's authoritative server can give different answers to different clients for the same name, for example by mapping the source address of the query to a region~\cite{kurose}. A short TTL lets it change its answer quickly when an edge fails or is overloaded, at the cost of more lookups. In commercial CDNs the query usually arrives from the client's recursive resolver, so the CDN sees the resolver's address rather than the client's. In our lab clients query the redirector directly, so the source address is the client's own.
+
+\subsection{HTTP caching}
+HTTP/1.1 caching is defined in RFC~9111~\cite{rfc9111}. An origin marks a response as cacheable with \code{Cache-Control}; \code{max-age} gives its freshness lifetime in seconds. A shared cache such as a CDN edge serves fresh copies without contacting the origin (a \emph{hit}) and fetches objects it does not hold (a \emph{miss}). When a stored copy goes stale, the cache can \emph{revalidate} it with a conditional request: it sends the stored entity tag (\code{ETag}) in an \code{If-None-Match} header, and the origin answers \code{304 Not Modified} without a body if the object is unchanged~\cite{rfc9110}. The fraction of requests served as hits is the \emph{hit ratio}; each hit is one request, and its bytes, that the origin no longer serves.
+
+\subsection{Request popularity}
+Web request popularity is commonly modelled with a Zipf-like law: the $i$-th most popular of $N$ objects is requested with probability
+\begin{equation}
+  P(i) = \frac{i^{-s}}{\sum_{j=1}^{N} j^{-s}},
+  \label{eq:zipf}
+\end{equation}
+where the skew $s$ is typically between 0.6 and 1.0~\cite{breslau}. A larger $s$ concentrates requests on fewer objects, so a cache of a given size holds a larger share of the traffic.
+
+\subsection{Network emulation}
+The Linux \code{netem} queueing discipline delays, drops or reorders packets leaving an interface~\cite{netem}. Queueing disciplines act on egress only. To delay incoming packets as well, traffic arriving on an interface is redirected to an intermediate functional block (IFB) device and delayed as it leaves that device~\cite{tc}.

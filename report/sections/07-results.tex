@@ -1,0 +1,134 @@
+\section{Results}
+\label{sec:results}
+
+All values are mean\,$\pm$\,sample standard deviation over the three seeds. Table~\ref{tab:latency} omits the deviations, which are at most 2.2\,ms there; Table~\ref{tab:hitmiss} omits them where they are at most 0.1\,ms. The full tables are produced by \code{scripts/analyze.py}.
+
+\subsection{Cache hit ratio and origin offload}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{hit_ratio}
+  \caption{Cache hit ratio over all three edges by per-edge cache budget, Zipf skew and delay profile. Error bars (sample s.d. over three seeds) are smaller than the markers.}
+  \label{fig:hit}
+\end{figure*}
+
+\begin{table}[t]
+  \centering
+  \caption{Cache hit ratio (\%) = origin request offload (\%)}
+  \label{tab:hit}
+  \begin{tabular}{@{}llccc@{}}
+    \toprule
+    Profile & Skew & 5\% cache & 20\% cache & 50\% cache \\
+    \midrule
+    N1 & 0.6 & \pmsd{34.4}{0.7} & \pmsd{48.4}{1.2} & \pmsd{66.4}{0.8} \\
+       & 0.8 & \pmsd{48.7}{0.8} & \pmsd{60.7}{0.6} & \pmsd{73.6}{0.4} \\
+       & 1.0 & \pmsd{65.1}{0.7} & \pmsd{73.9}{0.4} & \pmsd{80.6}{0.2} \\
+    \midrule
+    N2 & 0.6 & \pmsd{18.8}{0.5} & \pmsd{39.1}{0.9} & \pmsd{62.6}{0.8} \\
+       & 0.8 & \pmsd{33.8}{0.5} & \pmsd{54.1}{0.9} & \pmsd{71.9}{0.4} \\
+       & 1.0 & \pmsd{53.3}{0.9} & \pmsd{70.4}{0.5} & \pmsd{80.3}{0.1} \\
+    \midrule
+    N3 & 0.6 & \pmsd{15.7}{0.5} & \pmsd{37.5}{0.8} & \pmsd{61.8}{0.8} \\
+       & 0.8 & \pmsd{30.3}{0.4} & \pmsd{52.7}{0.9} & \pmsd{71.4}{0.4} \\
+       & 1.0 & \pmsd{50.2}{0.9} & \pmsd{69.5}{0.7} & \pmsd{80.2}{0.1} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Fig.~\ref{fig:hit} and Table~\ref{tab:hit} show the hit ratio. It rises with both skew and budget, as expected. Skew matters most when the cache is small: at a 5\% budget under N3, raising the skew from 0.6 to 1.0 lifts the hit ratio from 15.7\% to 50.2\%, while at 50\% it adds only 18 points. The ceiling is set by the workload rather than the cache. Each edge sees about 3{,}333 requests, and about 780 distinct objects when $s = 0.8$; every first request for an object is a miss, so even an unlimited cache would stay near 76\% for skew 0.8. The 50\% caches reach 71--74\%.
+
+In principle the delay profile should not change the hit ratio, since the same requests arrive in the same order. In our measurements N1 gives clearly higher hit ratios than N2 and N3 at small budgets (34.4\% against 15.7\% at 5\% and $s = 0.6$). The cause is Nginx's cache-size enforcement (Section~\ref{sec:res-occ}): under N1 requests complete faster, so the cache overshoots its budget further between clean-ups and holds more objects. N2 and N3 differ by at most 3.5 points.
+
+Origin offload equals the hit ratio in every healthy run. The origin's log held exactly one request per MISS and none for any HIT, and every direct run sent all 10{,}000 requests to the origin. Byte offload is the same percentage because all objects are 64\,KiB. In the healthy-CDN runs no request failed, so no offload came from requests that simply went unserved. In failure runs, 4 of the 57 failed attempts had already triggered an origin fetch at E1 before it was cut off; these fetches are counted against the offload.
+
+\subsection{Response time}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{latency}
+  \caption{Median and 95th-percentile response time at skew 0.8, direct to origin and through the CDN with each cache budget.}
+  \label{fig:latency}
+\end{figure*}
+
+\begin{table}[t]
+  \centering
+  \caption{Response time (ms) at skew 0.8: p50 / p95 / mean}
+  \label{tab:latency}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lllll@{}}
+    \toprule
+    Profile & Direct & CDN 5\% & CDN 20\% & CDN 50\% \\
+    \midrule
+    N1 & 21 / 21 / 21 & 25 / 42 / 21 & 11 / 42 / 18 & 11 / 42 / 14 \\
+    N2 & 101 / 102 / 102 & 122 / 183 / 109 & 41 / 182 / 83 & 41 / 182 / 61 \\
+    N3 & 201 / 202 / 202 & 263 / 443 / 235 & 81 / 363 / 174 & 81 / 363 / 131 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[t]
+  \centering
+  \caption{HIT and MISS response time (ms), skew 0.8, 20\% cache}
+  \label{tab:hitmiss}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Profile & HIT p50 & HIT p95 & MISS p50 & MISS p95 \\
+    \midrule
+    N1 & 6.9 & 11.1 & 33.8 & 42.4 \\
+    N2 & 21.0 & 41.2 & \pmsd{142.1}{0.4} & \pmsd{182.6}{0.5} \\
+    N3 & 41.0 & 81.3 & \pmsd{282.3}{0.5} & \pmsd{442.7}{0.8} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Fig.~\ref{fig:latency} and Table~\ref{tab:latency} compare response times. Direct access is fast and uniform: every request costs one round trip to the origin plus a few hundred microseconds, so p50 and p95 differ by less than 1\,ms. The CDN's response times have two clusters. HITs cost one round trip to the client's own edge; MISSes cost that plus a round trip from the edge to the origin (Table~\ref{tab:hitmiss}). Three effects follow.
+
+\emph{The median jumps between the clusters.} With a 20\% or 50\% cache more than half the requests hit, and the CDN's median falls to the HIT cluster: 41\,ms against 101\,ms direct under N2, and 81 against 201\,ms under N3. With a 5\% cache fewer than half hit, so the median is a MISS and is \emph{worse} than going direct (122 against 101\,ms under N2). The jump is sharp. At N3 with skew 1.0 and a 5\% cache, the hit ratio is near 50\% and the median moves between seeds from 162 to 242\,ms (\pmsd{215.4}{46.1}). The mean moves smoothly with the hit ratio. With a 50\% cache it falls by 24--49\% against direct access, more with higher skew, for example from 101.6 to 51.6\,ms under N2 at skew 1.0.
+
+\emph{The 95th percentile is always worse than direct.} The slowest requests are C3's MISSes. A MISS crosses the edge's delayed link twice, once between client and edge and once between edge and origin, and then the origin's link. For C3 under N1 that is $2(5 + 5 + 10) = 40$\,ms against 20\,ms for a direct request. So once more than 5\% of requests are C3 MISSes, the CDN's p95 is about twice that of direct access (42 against 21\,ms under N1, 182 against 102\,ms under N2).
+
+\emph{TCP adds round trips.} At N3 the 5\% cache's p95 is 443\,ms, one C3--E3 round trip (80\,ms) above the 363\,ms a MISS should take. This extra round trip appears on 23\% of C3's MISSes with a 5\% cache, which is 5.2\% of all requests and so sets p95. With a 20\% cache it appears on 14\% of C3's fewer MISSes, about 2\% of all requests, and p95 stays at 363\,ms. It is consistent with Linux reducing the congestion window of a connection that has been idle for longer than its retransmission timeout (\code{tcp\_slow\_start\_after\_idle} is on by default). The edge-to-client connection is idle for 280\,ms while the edge fetches from the origin. New connections show slow start directly. The client opens one at every TTL expiry, for about 6\% of C3's requests. A HIT on such a connection takes 323\,ms, four round trips: the handshake, then three rounds to deliver 45 segments from an initial window of 10.
+
+\subsection{DNS routing}
+All 16{,}616 A queries for \code{cdn.lab.test} in the 90 CDN and failure runs were answered according to the policy and the health state at the time. Each client re-resolves about every 5\,s (the TTL), and a lookup took 0.44\,ms at the median and 0.53\,ms at p95, because the DNS path is not delayed. DNS therefore added almost nothing to response time; its cost is the delay before a changed answer takes effect, shown next.
+
+\subsection{Edge failure and failover}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{failover}
+  \caption{Failover milestones after E1 is unplugged at the 5{,}000th completed request (skew 0.8, 20\% cache; mean\,$\pm$\,s.d. over three seeds).}
+  \label{fig:failover}
+\end{figure}
+
+\begin{table}[t]
+  \centering
+  \caption{Failover timing (s after E1 is unplugged)}
+  \label{tab:failover}
+  \setlength{\tabcolsep}{2.5pt}
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    Profile & Probe fails & Excluded & C1 new answer & C1 served & C1 failures \\
+    \midrule
+    N1 & \pmsd{1.12}{0.41} & \pmsd{4.19}{0.41} & \pmsd{8.01}{0.00} & \pmsd{8.04}{0.00} & \pmsd{6}{0} \\
+    N2 & \pmsd{1.11}{0.41} & \pmsd{4.36}{0.41} & \pmsd{8.29}{0.63} & \pmsd{8.45}{0.66} & \pmsd{6}{1} \\
+    N3 & \pmsd{1.23}{0.33} & \pmsd{4.73}{0.33} & \pmsd{8.64}{1.19} & \pmsd{8.81}{1.19} & \pmsd{7}{1} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Fig.~\ref{fig:failover} and Table~\ref{tab:failover} show what happened when E1 was unplugged halfway through the run. The redirector saw the first failed probe after about 1.1\,s and excluded E1 after a further three failures, at 4.2--4.7\,s. C1 did not move until about 8\,s, and lost 6--8 requests in the meantime. C2 and C3 were not affected.
+
+The per-run records explain the 8\,s. C1's request in flight at the unplug waited for the 3\,s total timeout. By then C1's 5\,s DNS answer had usually expired, so C1 re-resolved. E1 had not been excluded yet, so the redirector answered with E1 again; this happened in every failure run. C1 then kept that answer for another full TTL, and each new attempt failed after the 1\,s connect timeout. Only the next lookup, about $3 + 5 = 8$\,s after the unplug, returned E2. Two runs took longer (9.0 and 10.0\,s): C1's last lookup before exclusion came later, in one case 40\,ms before E1 was excluded, and the 5\,s TTL ran from there. In general, C1 moves to another edge one TTL after its last lookup before the exclusion, so the client-visible outage can reach about detection time plus TTL. When E1 was plugged back in after the replay, the redirector restored it after two successful probes, 1.8\,s later on average.
+
+\subsection{Cache occupancy}
+\label{sec:res-occ}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{occupancy}
+  \caption{Mean number of objects held by an edge during a run, relative to its budget (sampled every 2\,s, averaged over edges, skews and seeds).}
+  \label{fig:occupancy}
+\end{figure}
+
+Nginx does not enforce \code{max\_size} when it stores an object. A separate cache-manager process~\cite{nginxcache} checks the total size periodically, up to 10\,s apart, and then deletes the least recently used entries until the cache fits. Between checks the cache holds whatever has arrived. Fig.~\ref{fig:occupancy} shows the effect. Under N1, requests complete fastest and a 5\% cache held on average 2.8 times its 50-object budget, peaking at 389 objects. Under N3 it held 1.2 times its budget. The 50\% caches stayed below budget on average, because each edge's clients request only about 780 distinct objects (at $s = 0.8$) and the cache was still filling, although under N1 they too peaked above it (779 objects). After each run every cache settled to its budget (50, 203 and 508 objects). The overshoot explains why N1's small-cache hit ratios are higher than those of N2 and N3. We kept Nginx rather than writing our own cache, and we report occupancy next to every hit ratio.

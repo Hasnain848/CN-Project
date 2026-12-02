@@ -1,0 +1,14 @@
+% The topology figure on its own page, for the architecture-diagram deliverable.
+% Build from report/: latexmk figures/topology-standalone.tex  (output in build/)
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage[paperwidth=19cm,paperheight=11.6cm,margin=0.4cm]{geometry}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,calc,fit,backgrounds,arrows.meta}
+\newcommand{\code}[1]{\texttt{#1}}
+\pagestyle{empty}
+\begin{document}
+\centering
+\resizebox{\linewidth}{!}{\input{figures/topology}}
+\end{document}

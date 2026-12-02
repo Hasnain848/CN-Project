@@ -1,0 +1,24 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+We built a three-edge CDN on one laptop, with DNS request routing, health-checked failover, independent HTTP caches and a routed two-router network, and measured it over 117 runs and 1.17 million requests. Caching removed origin load exactly in proportion to the hit ratio, which ranged from 16\% to 81\% with popularity skew and cache budget. Latency gains are conditional. The CDN lowers the median and the mean only above a break-even hit ratio set by how near the edge is compared with the origin, and the tail is always longer than direct access because a miss travels further. Failover is limited mainly by the DNS TTL and client timeouts rather than by health detection.
+
+Natural extensions are latency-based edge selection from active probes, anycast with the same edge address advertised over OSPF, a purge API, profiles with loss and bandwidth limits, and a client that resolves again after a connection failure.
+
+\section*{Reproducibility}
+The repository contains everything needed to rebuild the lab and repeat the experiments. \code{RUNNING.md} gives the setup steps and commands; \code{experiment.py matrix} reruns all 117 runs (about 14\,h), and \code{analyze.py} regenerates every table and figure in Section~\ref{sec:results} from the raw logs. Schedules and catalogue are regenerated from the seeds and verified against recorded SHA-256 hashes. \TODO{repository URL / submission archive name}
+
+\section*{Team Contributions}
+\begin{center}
+\small
+\begin{tabular}{@{}p{0.3\columnwidth}p{0.62\columnwidth}@{}}
+  \toprule
+  Member & Responsibility \\
+  \midrule
+  Muhammad Ibrahim & Topology and routing, delay shaping, packet captures, lab validation and experiment runs \\
+  M.\ Hasnain Siddiqui & Origin and edge caching, latency and offload analysis \\
+  Obaid Ullah & DNS redirector and health checks, workload generator, experiment automation \\
+  \bottomrule
+\end{tabular}
+\end{center}
+\TODO{team: confirm the split above}
