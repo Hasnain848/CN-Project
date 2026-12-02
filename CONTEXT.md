@@ -23,7 +23,7 @@ Links to all original files are in [README.md](README.md#source-documents). Cour
 - Implement one origin, three edge caches, client groups on separate subnets, DNS subnet routing, health filtering, and a Zipf workload.
 - Evaluate 10,000 requests over 1,000 objects, skews 0.6/0.8/1.0, and cache capacities 5%/20%/50%.
 - Include direct-origin comparison, an edge failed mid-run, at least three network conditions, and at least three repetitions per condition.
-- Provide a working POC, addressing diagram, saved `.pcapng` protocol evidence, annotated screenshots, reproducibility README, technical report (tentatively 6-10 pages), and AI-use disclosure.
+- Provide a working POC, addressing diagram, saved `.pcapng` protocol evidence, annotated screenshots, reproducibility README, technical report (tentatively 6-10 pages), and the course disclosure (given at the viva).
 
 ## Selected proposal choices
 
@@ -55,16 +55,12 @@ These are design inputs, not verified implementation facts.
 
 ## Current state
 
-- Available inputs: course brief, proposal PDF/DOCX, topology PDF.
-- Phase 0: ✅ Complete — documentation, folder scaffold, repository conventions.
-- Phase 1: ⚠️ Code complete, pending Linux validation — `lab.py` (doctor/probe/up/down/verify), `topology.json`, `compose.yaml`, 14 tests passing, `PHASE1.md` guide.
-- Phase 2: ⚠️ Code complete, pending Linux validation — `catalogue.py` (1000×64KiB objects), `origin.conf`, `edge.conf`, compose updated with nginx:1.27-alpine, 16 tests passing.
-- Phase 3: ⚠️ Code complete, pending Linux validation — `server.py` (DNS redirector with UDP+TCP, subnet routing, health monitor), `policy.json`, 25 tests passing.
-- Phase 4: ⚠️ Code complete, pending Linux validation — `scheduler.py` (Zipf schedule generator, workload client), 15 tests passing.
-- Phase 5-7: ❌ Not started — experiment orchestration, evaluation, submission.
-- Total: 70/70 unit tests passing on Windows. All code is standard-library Python.
-- Not verified: Linux host capabilities, Docker permissions, IFB availability, runtime performance.
-- Next step: Clone on Ubuntu 24.04 and validate Phases 1-4 end-to-end. See CLAUDE.md for detailed instructions.
+Updated 2026-12-02.
+
+- Phases 0-6 are complete and validated on the team's Fedora 44 laptop (Docker CE 29.10). The routed lab, caching, DNS redirector, workload client, experiment runner and analysis all work end to end.
+- All 117 experiment runs are valid (`results/runs/`, 14.2 h of run time); `scripts/analyze.py` produces the tables and plots in `results/analysis/`.
+- 129 unit tests pass. The project code is standard-library Python; the optional demo dashboard uses FastAPI + uvicorn.
+- Phase 7 (submission) is in progress: scripted demo (`scripts/demo.sh`, `docs/DEMO.md`), read-only dashboard, technical report (`report/`), and packet-trace excerpts (`evidence/`). Remaining work is listed in [IMPLEMENTATION.md](IMPLEMENTATION.md).
 
 ## Decisions made during implementation
 

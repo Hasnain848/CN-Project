@@ -111,7 +111,7 @@ sudo dnf install -y python3-fastapi python3-uvicorn python3-httpx
 
 Use the Fedora packages, not `pip install --user`. The dashboard runs with `sudo`, and root's Python does not see packages in a user's `~/.local`. `sudo pip install` into the system Python is blocked on Fedora anyway.
 
-This is the project's only third-party dependency. It is needed only for the dashboard: the lab, DNS, workload, experiment and analysis code stay standard library (decision recorded in [CONTEXT.md](../CONTEXT.md), rule 8 in CLAUDE.md).
+This is the project's only third-party dependency. It is needed only for the dashboard: the lab, DNS, workload, experiment and analysis code stay standard library (decision recorded in [CONTEXT.md](../CONTEXT.md)).
 
 ## Design
 

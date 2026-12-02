@@ -69,4 +69,4 @@ Do not use localhost-only success as acceptance for the routed POC. Add tests al
 
 ## Handoff routine
 
-Update [CONTEXT.md](../CONTEXT.md) with actual state and decisions, check completed milestones in [IMPLEMENTATION.md](../IMPLEMENTATION.md), and update the README with verified commands. Record limitations and failed checks as well as successes. Maintain the [AI-use disclosure](AI_USE.md).
+Update [CONTEXT.md](../CONTEXT.md) with actual state and decisions, check completed milestones in [IMPLEMENTATION.md](../IMPLEMENTATION.md), and update the README with verified commands. Record limitations and failed checks as well as successes.

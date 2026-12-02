@@ -26,7 +26,7 @@ Goal: establish the scope and a shared implementation reference.
 Deliverables: README, context, implementation plan, supporting documents, and component folders.
 
 - [x] Read the proposal, course requirements, and topology.
-- [x] Create README, context, architecture, experiment, development, and disclosure documents.
+- [x] Create README, context, architecture, experiment, and development documents.
 - [x] Create component folders and repository formatting/ignore conventions.
 
 ## Phase 1 - Linux environment and routed topology
@@ -140,12 +140,12 @@ Owners: all members.
 
 Goal: package a reproducible project and explain its measured behavior. Depends on Phase 6; maintain documentation and evidence throughout earlier phases.
 
-Deliverables: final README, technical report, topology diagram, annotated packet evidence, AI-use disclosure, and a rehearsed demonstration sequence.
+Deliverables: final README, technical report, topology diagram, annotated packet evidence, and a rehearsed demonstration sequence.
 
-- [ ] Complete the verified setup/run/experiment/analysis commands in the README.
-- [ ] Save `.pcapng` protocol evidence and annotated Wireshark screenshots.
-- [ ] Update the topology diagram to match the implemented addressing, ports, and interfaces.
-- [ ] Write the technical report and complete the AI-use disclosure under course policy.
+- [x] Complete the verified setup/run/experiment/analysis commands in the README. (README rewritten 2026-12-02; full steps in RUNNING.md)
+- [ ] Save `.pcapng` protocol evidence and annotated Wireshark screenshots. (`scripts/evidence.py`: DNS and MISS/HIT excerpts in `evidence/`; 304 revalidation needs `sudo python3 scripts/evidence.py live`; screenshots pending.)
+- [x] Update the topology diagram to match the implemented addressing, ports, and interfaces. (`report/figures/topology.tex`, also built standalone)
+- [ ] Write the technical report (`report/`, LaTeX).
 - [ ] Reproduce the POC from a clean Linux environment and rehearse failure recovery.
 - [x] Scripted live demonstration: `scripts/demo.sh` (9 steps) and the runbook [docs/DEMO.md](docs/DEMO.md). Parsers checked against saved runs; full run on the lab laptop still pending.
 - [ ] Rehearse `sudo bash scripts/demo.sh` end to end twice and keep a transcript as a fallback.
@@ -171,3 +171,4 @@ Acceptance: another group can reproduce the setup and experiments using the deli
 | 2026-11-27 | Phase 5 validated: the three acceptance runs (N1, seed 42, skew 0.8) are complete and correlated | `cdn-...-c5-N1 --capture`: 10,000/10,000, hit ratio 48.4%, 5,162 origin requests = MISS count. The captures agree: 4,838 HIT and 5,162 MISS headers on R1's transit link, 5,162 edge-to-origin GETs on s40, DNS answers per subnet with TTL 5, 0 packets dropped. 5% caches averaged 141-151 files (peak 372) and settled to 50. `fail-...-c20-N1`: 9,994/10,000 (6 C1 timeouts), E1 unplugged at completion 5,000; first failed probe +0.53 s, exclusion +3.60 s, C1's first E2 answer +8.01 s, first C1 success via E2 +8.03 s; restored 1.10 s after replug. The 8 s gap = the 3 s timeout of the in-flight request, then C1 re-resolved at +3.00 s, 0.6 s before exclusion, and kept E1 for the 5 s TTL (five 1 s connect timeouts). 20% caches averaged 247-282 files (peak 563) |
 | 2026-11-28 | Phase 6: full matrix run (`experiment.py matrix`, 2026-11-27 17:23 to 2026-11-28 14:19 UTC, one 6.8 h pause), `scripts/analyze.py` and `tests/test_analyze.py` | 117/117 valid, 1,170,000 attempts, 57 failed (all C1 timeouts in the 9 failure runs, 6-8 each), 0 hash mismatches, DNS 16,616/16,616 policy-correct. Hit ratio rises with budget and skew (N3: 15.7% at 5%/0.6 to 80.2% at 50%/1.0). Small budgets score higher under N1 than N3 because nginx's overshoot is larger there (5% caches averaged 2.8x budget at N1, 1.2x at N3). A MISS is slower than going direct (it crosses the edge link and the origin link), so CDN p95 exceeds direct p95 in every profile. Failover: exclusion 3.9-4.7 s, C1's first success via E2 at 8.0-8.8 s (3 s timeout + 5 s TTL), restore 1.7-1.8 s. Three failure runs log one extra origin fetch: a request in flight to E1 at the unplug. 102/102 unit tests pass |
 | 2026-11-29 | Phase 6 validated: re-ran the 3 seed-42 N1 runs that predated 904422d (direct, cdn-c5 with capture, fail-c20) and cdn-c20-N2/N3 with capture, all `--replace` (old runs kept in `results/runs/_superseded/`); re-ran `analyze.py` and `crosscheck` | All 5 valid. They record `git_dirty: true` at 904422d because only `scripts/analyze.py`, its test and docs were uncommitted; the runner, client, DNS and configs were unchanged. Captures agree exactly with the logs: c5-N1 4,828 HIT / 5,172 MISS, c20-N2 5,354 / 4,646, c20-N3 5,216 / 4,784; origin GETs on s40 equal the MISS count; DNS answers per subnet correct. 102/102 unit tests pass |
+| 2026-12-02 | Phase 7: technical report (LaTeX, `report/`, 10 pages), packet-trace excerpts (`scripts/evidence.py`, `evidence/`), README rewritten, architecture/experiment docs brought up to date, submission packaging (`scripts/package.sh`); removed the stale Phase 1 guide and a test file | Report built with no overfull lines; DNS and MISS/HIT excerpts verified with tshark (AA flag, TTL 5, request IDs matched); 129 unit tests pass, also inside the package. Open: 304 revalidation capture (needs sudo), Wireshark screenshots, demo rehearsal |

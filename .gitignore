@@ -34,3 +34,9 @@ htmlcov/
 Thumbs.db
 Desktop.ini
 ~$*.docx
+
+# LaTeX build output (report/README.md explains how to build)
+/report/build/
+
+# Submission package built by scripts/package.sh
+/dist/

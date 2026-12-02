@@ -2,92 +2,86 @@
 
 Project 26 for Computer Networks (CS-3001), Fall 2026, FAST-NUCES Karachi.
 
-A local CDN lab that will route clients to three edge caches through DNS and measure caching, latency, origin offload, and recovery after an edge failure.
+A three-edge content delivery network on one laptop. Two Linux routers in network namespaces connect three client subnets to three Nginx edge caches, an Nginx origin and a DNS redirector. The redirector sends each client to the edge for its subnet, health-checks the edges and skips failed ones. A Zipf workload measures cache hit ratio, response time, origin offload, DNS correctness and failover time, with and without the CDN, under three link-delay profiles.
 
-**Status: documentation and folder scaffold only.** Services, topology scripts, and experiments are not implemented yet. No performance results have been collected.
+**Status:** implemented and evaluated. All 117 experiment runs (1,170,000 requests) are complete and valid. The technical report is submitted separately; its LaTeX source is in `report/` in the project repository.
 
-## Start here
+## Reproduce it
 
-1. Read [CONTEXT.md](CONTEXT.md) for scope, constraints, decisions, and current state.
-2. Follow [IMPLEMENTATION.md](IMPLEMENTATION.md) for project phases, deliverables, and acceptance criteria.
-3. Use the [architecture](docs/ARCHITECTURE.md), [experiment plan](docs/EXPERIMENTS.md), and [development guide](docs/DEVELOPMENT.md) during implementation.
-4. Maintain the [AI-use disclosure](docs/AI_USE.md) as the project develops.
+**[RUNNING.md](RUNNING.md) is the step-by-step guide.** It covers installing the tools, building the lab, checking it, running traffic, running experiments, analysing results, the live demo and troubleshooting. In short:
 
-## Build phases
+```bash
+# once: catalogue (1,000 x 64 KiB objects) and the 9 request schedules
+python3 -m src.workload.catalogue generate --seed 42 --output-dir data
+for seed in 42 137 2026; do for skew in 0.6 0.8 1.0; do
+  python3 -m src.workload.scheduler generate --seed $seed --skew $skew --output data/schedules
+done; done
 
-Phase 0 (documentation and scaffold) is complete. The remaining sequence is:
-
-1. **Environment and network:** establish Linux, containers, and the two-router topology.
-2. **Origin and caching:** serve the catalogue and verify edge cache behavior.
-3. **DNS and health:** route clients to healthy edges with fallback.
-4. **Workload clients:** generate seeded traffic and record direct/CDN requests.
-5. **Integrated experiments:** automate delays, edge failure, resets, and evidence collection.
-6. **Evaluation:** run the 117-experiment matrix and analyze measurements.
-7. **Submission:** complete the report, reproducibility instructions, and live demonstration.
-
-See the [phase roadmap](IMPLEMENTATION.md#phase-roadmap) for status and completion checks. Phase 1 is next; application implementation has not started.
-
-## Planned system
-
-- One Nginx origin serving a reproducible static-object catalogue.
-- Three independent Nginx `proxy_cache` edges.
-- A Python `dnslib` DNS redirector that maps client subnets to healthy edges.
-- Three client groups replaying seeded Zipf request schedules.
-- Two Linux router namespaces, static routing, and eight IP subnets.
-- Controlled router-link delays, structured logs, and packet captures for evaluation.
-
-Clients query `cdn.lab.test` directly at the lab DNS server, then request content from the returned edge. A fresh cache hit is served locally; a miss fetches content from the origin. Health checks exclude failed edges from new DNS answers.
-
-## Environment and setup status
-
-The lab runs natively on the team's Fedora 44 laptop with Docker CE 29.10 and Compose v5.8, plus Linux network namespaces, `iproute2`, `tc`/IFB, Nginx, Python 3 and packet-analysis tools. Windows can be used to edit this repository and run the unit tests; the routed lab needs Linux.
-
-**To set up, start, check and stop the lab, follow [RUNNING.md](RUNNING.md).** Phases 0-4 are validated on the lab laptop; see [IMPLEMENTATION.md](IMPLEMENTATION.md) for evidence and remaining work.
-
-## Repository layout
-
-```text
-README.md                 Project overview and entry point
-CONTEXT.md                Project context and decision record
-IMPLEMENTATION.md         Phased build checklist
-docs/                     Architecture, experiments, development, disclosure
-configs/nginx/            Reserved for origin and edge configurations
-configs/dns/              Reserved for DNS policy configuration
-src/dns_redirector/       Reserved for DNS service and health checks
-src/workload/             Reserved for catalogue and workload generation
-scripts/                  Reserved for setup, teardown, and experiment tools
-tests/                    Reserved for unit and integration checks
-data/                     Reserved for generated catalogue and schedules
-results/                  Reserved for run data, metrics, and plots
-captures/                 Reserved for packet traces and annotations
+sudo bash scripts/reset_lab.sh                 # containers, routed topology, DNS redirector
+sudo bash scripts/smoke_check.sh               # 45 end-to-end checks
+sudo python3 scripts/experiment.py run --mode cdn --skew 0.8 --seed 42 --capacity 20 --profile N2
+sudo python3 scripts/experiment.py matrix      # all 117 runs (about 14 h); skips runs already valid
+python3 scripts/analyze.py                     # tables, plots -> results/analysis/
+sudo bash scripts/demo.sh                      # scripted live demonstration
+sudo bash scripts/stop_lab.sh
+python3 -m unittest discover -s tests          # 129 unit tests, no root needed
 ```
 
-Reserved folders currently contain only `.gitkeep` placeholders. Original proposal and course files remain at the repository root.
+Requirements: Linux with network namespaces, `iproute2`, `tc` with netem and IFB, Docker Engine with Compose, Python 3 (standard library only), `dig`, `tcpdump`; optionally `tshark` for the trace cross-check and `matplotlib` for plots. Tested on Fedora 44 with Docker CE 29.10.
 
-## Success criteria
+## Topology
 
-- Demonstrate routed client traffic through both routers, with routing tables and traceroute evidence.
-- Show subnet-based DNS routing, cache MISS/HIT behavior, ETag revalidation, and edge failover.
-- Compare CDN and direct-origin requests using matched workloads under three delay conditions, with at least three repetitions.
-- Report cache hit ratio, p50/p95 latency, origin requests and bytes offloaded, DNS correctness, and failure/recovery timings.
-- Deliver reproducible commands, `.pcapng` evidence, annotated screenshots, and the course report.
+```text
+C1 10.26.10.10 ─┐                          ┌─ E1 10.26.110.10   (edge, Nginx proxy_cache)
+C2 10.26.20.10 ─┼─ R1 ── 10.26.254.0/30 ── R2 ─┼─ E2 10.26.120.10
+C3 10.26.30.10 ─┘                          ├─ E3 10.26.130.10
+                                           └─ bridge ─ Origin 10.26.40.10 (Nginx)
+                                                      DNS    10.26.40.53  (cdn.lab.test, UDP/TCP 53)
+```
 
-The [experiment plan](docs/EXPERIMENTS.md) defines the proposed 117-run matrix and measurement rules.
+Every client-server packet crosses R1 and R2. Delay is added with `tc netem` on R2's link to each server (both directions, via IFB for ingress). Addressing, interfaces and flows: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and Fig. 1 of the technical report.
+
+## Main results
+
+| Metric | Result |
+|---|---|
+| Cache hit ratio | 15.7% (skew 0.6, 5% cache, N3) to 80.6% (skew 1.0, 50% cache, N1) |
+| Origin request / byte offload | Equal to the hit ratio in every healthy run; one origin request per MISS |
+| Response time | With a 50% cache the mean falls 24-49% and the median up to 80%; p95 is always about twice direct, because a MISS crosses the edge link twice |
+| DNS routing | 16,616 of 16,616 answers followed the policy |
+| Failover (E1 unplugged mid-run) | Excluded after about 4.4 s; C1 moved to E2 after about 8 s (3 s client timeout + 5 s DNS TTL), losing 6-8 requests |
+
+Full tables: [`results/analysis/report.md`](results/analysis/report.md) (regenerated by `analyze.py`) and Section VII of the technical report. Packet-trace excerpts for each protocol exchange are in [`evidence/`](evidence/).
+
+## Layout
+
+```text
+README.md, RUNNING.md       This overview; the step-by-step run guide
+compose.yaml                Origin, edges, client and DNS containers (network_mode: none)
+configs/                    Address plan, Nginx origin/edge/cache sizes, DNS policy, delay profiles
+src/dns_redirector/         DNS redirector with subnet routing and health monitor
+src/workload/               Catalogue generator, Zipf scheduler and workload client
+src/dashboard/              Optional read-only live dashboard for the demo
+scripts/                    lab.py (topology, shaping), experiment.py, analyze.py, evidence.py,
+                            package.sh, demo and helper scripts
+tests/                      Unit tests (python3 -m unittest discover -s tests)
+docs/                       Architecture, experiment plan, demo runbook, dashboard design
+evidence/                   Packet-trace excerpts (.pcapng) for each protocol exchange
+results/analysis/           Tables (report.md, CSV) and plots from all 117 runs
+data/, results/runs/,       Generated catalogue and schedules, raw run logs and full traces;
+captures/                   rebuilt by the commands above, not distributed
+```
+
+The project repository also holds the report's LaTeX source (`report/`), the planning record (`CONTEXT.md`, `IMPLEMENTATION.md`, `docs/DEVELOPMENT.md`) and the course documents. `scripts/package.sh` builds the submission zip from it.
 
 ## Team
 
-| Member | Student ID | Planned responsibility |
+| Member | Student ID | Responsibility |
 | --- | --- | --- |
-| Muhammad Ibrahim | 24K-0649 | Topology, routing, impairments, packet captures, network documentation |
-| Muhammad Hasnain Siddiqui | 24K-0516 | Origin and edge caching, cache validation, latency/offload analysis |
+| Muhammad Ibrahim | 24K-0649 | Topology, routing, impairments, packet captures, lab validation and experiment runs |
+| Muhammad Hasnain Siddiqui | 24K-0516 | Origin and edge caching, cache validation, latency and offload analysis |
 | Obaid Ullah | 24K-0793 | DNS routing, health checks, workloads, experiment automation, failover analysis |
-
-All members share experiment verification, reporting, and demonstration duties.
 
 ## Source documents
 
-- [Course brief](CS3001%20Computer%20Networks_Fall%202026%20Project.pdf): common requirements on pages 1-2; Project 26 on page 24.
-- [Project proposal](Project_26_Mini_CDN_Proposal.pdf), with an [editable Word copy](Project_26_Mini_CDN_Proposal.docx).
-- [Proposed topology](Project_26_Topology.pdf).
-
-The Markdown files translate these sources into a working plan. Proposed settings remain untested until implementation evidence is recorded.
+The course brief (Project 26, page 24; common requirements, pages 1-2), our project proposal and the proposed topology are kept in the project repository.

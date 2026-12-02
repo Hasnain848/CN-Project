@@ -9,7 +9,7 @@ Status (2026-11-28): all 117 runs are complete and valid (`results/runs/`); resu
 - Finite Zipf sampling: probability of rank `i` is `i^(-s) / sum(j^(-s), j=1..1000)`; skew `s` is 0.6, 0.8, or 1.0.
 - Select and record three seeds. Reuse each skew/seed schedule across matched configurations.
 - One outstanding request per client, HTTP keep-alive, no client content cache, no hidden retries.
-- Proposed timeouts: 1 s connect and 3 s total HTTP attempt. Count failures/timeouts as attempts and completions for failure-trigger accounting.
+- Timeouts: 1 s connect and 3 s total HTTP attempt. Count failures/timeouts as attempts and completions for failure-trigger accounting.
 - Query lab DNS directly; re-resolve and replace pooled connections when its TTL expires. Record DNS time separately.
 - Each edge independently has a 5%, 20%, or 50% catalogue-equivalent byte budget (50, 200, or 500 objects before overhead).
 - Calibrate Nginx `max_size` for cache-file overhead; record occupancy and overshoot because eviction is asynchronous.
@@ -67,9 +67,9 @@ Origin byte accounting excludes headers, probes, and retransmission duplicates. 
 
 Calculate each metric per run, then report its mean and sample standard deviation over the three repetitions. For latency percentiles, summarize the three per-run p50/p95 values rather than replacing them with a pooled percentile. Mark inapplicable baseline metrics N/A.
 
-## Planned artifact contract
+## Run artifacts
 
-Use `results/<run-id>/` for metadata, request records, DNS/health events, edge/origin logs, route and shaping snapshots, and derived metrics. Use `captures/<run-id>/` for traces and annotated screenshots. Schemas and filenames will be finalized with the runner; raw data must remain immutable during analysis.
+Each run writes `results/runs/<run-id>/`: metadata, request records, DNS/health events, edge/origin logs, route and shaping snapshots, occupancy samples, derived metrics and a validation verdict (listed in RUNNING.md). Runs made with `--capture` also write `captures/<run-id>/`. Raw data stays unchanged during analysis.
 
 Each attempt record should identify run, request, client, object, mode, selected destination, start/end time, DNS duration if applicable, HTTP status or failure reason, cache status, and body bytes. Run metadata must link the exact catalogue and schedule hashes. Use a shared clock for cross-process events and monotonic duration measurement.
 
@@ -81,4 +81,4 @@ Required packet evidence:
 - ETag revalidation with conditional request and origin 304.
 - Edge failure, changed DNS selection, and successful fallback request.
 
-Save `.pcapng` files; convert tcpdump captures if necessary. Annotate IPs, ports, flags, headers, and request IDs. Export final evidence deliberately; generated results and captures are ignored by default to keep routine repository history small.
+The submitted excerpts are in `evidence/` (DNS routing, MISS then HIT, ETag revalidation), made by `scripts/evidence.py`; the edge failure is shown by the per-run DNS event logs and the failover results. Save `.pcapng` files; convert tcpdump captures if necessary. Annotate IPs, ports, flags, headers, and request IDs. Export final evidence deliberately; generated results and captures are ignored by default to keep routine repository history small.

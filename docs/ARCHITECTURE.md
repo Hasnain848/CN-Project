@@ -1,6 +1,6 @@
 # Architecture and addressing
 
-Design status: proposed and untested. Based on the supplied proposal and topology, linked in [README.md](../README.md#source-documents).
+Status: implemented and validated on the lab laptop. This is the layout that `scripts/lab.py`, the Nginx configurations and the DNS redirector build; Fig. 1 of the technical report draws it with its flows.
 
 ## Routed layout
 
@@ -61,7 +61,7 @@ R1 routes `10.26.40.0/24`, `10.26.110.0/24`, `10.26.120.0/24`, and `10.26.130.0/
 | Clients -> origin | HTTP/1.1, TCP 80 | Matched direct-origin baseline |
 | DNS -> edges | HTTP, TCP 80 | Probe `/healthz` |
 
-The default edge map is C1->E1, C2->E2, C3->E3. Fallback scans cyclically from the preferred edge: E1/E2/E3, E2/E3/E1, or E3/E1/E2. Return the first healthy edge; return SERVFAIL if none is healthy. Proposed TTL is 5 seconds.
+The default edge map is C1->E1, C2->E2, C3->E3. Fallback scans cyclically from the preferred edge: E1/E2/E3, E2/E3/E1, or E3/E1/E2. Return the first healthy edge; return SERVFAIL if none is healthy. The TTL is 5 seconds.
 
 Probe each edge every second with a 500 ms timeout. Exclude after three consecutive failures; restore after two consecutive successes. Record timestamps rather than assuming a fixed recovery duration: probe scheduling, shaping, DNS caching, and live TCP connections affect it.
 
@@ -77,4 +77,4 @@ Health probes must bypass caching and be excluded from workload metrics. Preserv
 
 Shape R2 `e110`, `e120`, and `e130` in both directions using egress netem and ingress IFB. On shared interface `s40`, filter traffic by origin IP so the DNS service is not delayed. Apply delay exactly once per direction per endpoint link. The [experiment plan](EXPERIMENTS.md) defines profiles and RTT checks.
 
-The setup and teardown scripts must track lab resources, handle partial setup, and reattach recreated container namespaces. Their implementation is pending.
+`scripts/lab.py up` builds this layout and `down` removes it. All LAN bridges live in a separate `mcdn26-fabric` namespace, and each host attaches to its bridge through a veth pair whose bridge end is named `p<host>` (for example `pe1`; the failure runs set it down to unplug E1). Every resource the lab creates is recorded in `/run/minicdn26/state.json`, so `down` removes only lab-owned resources. A container that is restarted gets a new network namespace, so the lab must be rebuilt after a container restart (`scripts/reset_lab.sh`).
