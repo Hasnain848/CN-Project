@@ -206,6 +206,17 @@ class EdgeStateTests(unittest.TestCase):
         edge.record_success(3.0)
         self.assertFalse(edge.healthy)  # Only 1 consecutive success
 
+    def test_transition_return_values_and_timestamps(self):
+        """record_failure/record_success return transition states and update last_transition."""
+        edge = EdgeState(name="e1", address="10.26.110.10")
+        self.assertEqual(edge.record_failure(1.0), "failing")
+        self.assertEqual(edge.record_failure(2.0), "failing")
+        self.assertEqual(edge.record_failure(3.0), "excluded")
+        self.assertEqual(edge.last_transition, 3.0)
+        self.assertEqual(edge.record_success(4.0), "healthy")
+        self.assertEqual(edge.record_success(5.0), "restored")
+        self.assertEqual(edge.last_transition, 5.0)
+
 
 class DNSWireFormatTests(unittest.TestCase):
     def test_encode_decode_name(self):
@@ -241,6 +252,41 @@ class DNSWireFormatTests(unittest.TestCase):
         ancount = struct.unpack("!H", resp[6:8])[0]
         self.assertEqual(ancount, 1)
 
+    def test_decode_name_compression_pointer(self):
+        """Compression pointer (0xC0) resolves target label and advances past pointer."""
+        # Header padding (12 bytes) + "cdn.lab.test" at offset 12 + pointer at end
+        prefix = b"\x00" * 12 + encode_name("cdn.lab.test")
+        ptr_offset = len(prefix)
+        packet = prefix + struct.pack("!H", 0xC000 | 12)
+        name, next_offset = decode_name(packet, ptr_offset)
+        self.assertEqual(name, "cdn.lab.test")
+        self.assertEqual(next_offset, ptr_offset + 2)
+
+    def test_decode_name_cyclic_pointer_terminates(self):
+        """Self-referential compression pointer stops at max_jumps without looping."""
+        packet = struct.pack("!H", 0xC000)  # Points to offset 0
+        name, next_offset = decode_name(packet, 0)
+        self.assertEqual(name, "")
+        self.assertEqual(next_offset, 2)
+
+    def test_parse_rejects_response_and_truncated_question(self):
+        """parse_query returns None when QR=1 or when QTYPE/QCLASS bytes are missing."""
+        resp_header = struct.pack("!HHHHHH", 0x1234, 0x8100, 1, 0, 0, 0)
+        self.assertIsNone(parse_query(resp_header + encode_name("cdn.lab.test") + b"\x00\x01\x00\x01"))
+        trunc_header = struct.pack("!HHHHHH", 0x1234, 0x0100, 1, 0, 0, 0)
+        self.assertIsNone(parse_query(trunc_header + encode_name("cdn.lab.test") + b"\x00\x01"))
+
+    def test_build_response_servfail_and_rd_flag(self):
+        """SERVFAIL response has zero answers and clears RD when query RD=0."""
+        resp = build_response(0xABCD, 0x0000, "cdn.lab.test", RCODE_SERVFAIL)
+        tid, flags, qdcount, ancount = struct.unpack("!HHHH", resp[:8])
+        self.assertEqual(tid, 0xABCD)
+        self.assertEqual(flags & 0x0F, RCODE_SERVFAIL)
+        self.assertFalse(flags & 0x0100)  # RD not set
+        self.assertTrue(flags & 0x0400)   # AA set
+        self.assertEqual(qdcount, 1)
+        self.assertEqual(ancount, 0)
+
 
 class ConfigLoadTests(unittest.TestCase):
     def test_load_policy_from_file(self):
@@ -265,6 +311,24 @@ class ConfigLoadTests(unittest.TestCase):
             policy, edges = load_policy(config_path)
             self.assertEqual(len(edges), 3)
             self.assertEqual(policy.domain, "cdn.lab.test")
+
+    def test_load_policy_respects_initial_healthy_false(self):
+        """Edges configured with initial_healthy=False start excluded."""
+        cfg = json.loads(json.dumps(POLICY_CONFIG))
+        cfg["edges"]["e1"]["initial_healthy"] = False
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json",
+                                         delete=False, encoding="utf-8") as f:
+            json.dump(cfg, f)
+            path = f.name
+        try:
+            policy, edges = load_policy(path)
+            self.assertFalse(edges["e1"].healthy)
+            rcode, answers, info = policy.resolve("10.26.10.10", "cdn.lab.test", QTYPE_A, QCLASS_IN)
+            self.assertEqual(rcode, RCODE_OK)
+            self.assertEqual(info["selected"], "e2")
+            self.assertEqual(answers, ["10.26.120.10"])
+        finally:
+            os.unlink(path)
 
 
 if __name__ == "__main__":
