@@ -252,6 +252,10 @@ For each captured run it counts the HIT and MISS headers, the origin requests an
 
 ## Handy commands for a demo
 
+**Live dashboard (optional).** Install once with `sudo dnf install -y python3-fastapi python3-uvicorn`, then run `sudo python3 -m src.dashboard.app` and open http://127.0.0.1:8026 in your normal browser. It only reads the lab's logs and shows health, DNS answers, HIT/MISS counts and every request live. Stop it with Ctrl+C.
+
+For the full live demo, run `sudo bash scripts/demo.sh`. It walks through every step below and more, and waits for Enter between steps. The runbook with talking points and Q&A notes is [docs/DEMO.md](docs/DEMO.md).
+
 Run any command "inside" a machine by putting `sudo ip netns exec mcdn26-<name>` in front of it. The names are `c1`, `c2`, `c3`, `r1`, `r2`, `e1`, `e2`, `e3`, `origin` and `dns`.
 
 **Ask DNS which edge C1 should use:**
@@ -306,7 +310,7 @@ These check the code's logic without starting the lab. They don't need `sudo`.
 python3 -m unittest discover -s tests
 ```
 
-All 102 tests should pass. Some lines saying `ERROR: HASH` or `ERROR: MISSING` are expected; those tests damage files on purpose.
+All 129 tests should pass (5 dashboard tests are skipped if FastAPI is not installed). Some lines saying `ERROR: HASH` or `ERROR: MISSING` are expected; those tests damage files on purpose.
 
 ## When something goes wrong
 

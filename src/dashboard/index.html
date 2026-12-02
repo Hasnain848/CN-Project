@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini-CDN 26 · live</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --ink: #14181f; --muted: #5b6472; --line: #d5d9e0;
+    --good: #1f8a4c; --warn: #c47f00; --bad: #c62828; --info: #1f5fbf; --idle: #9aa3af;
+    --c1: #1f5fbf; --c2: #8e44ad; --c3: #d35400;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; align-items: center; gap: 12px; padding: 10px 18px;
+           background: var(--ink); color: #fff; flex-wrap: wrap; }
+  header h1 { font-size: 20px; margin: 0 12px 0 0; }
+  .badge { padding: 3px 10px; border-radius: 999px; font-size: 14px; font-weight: 600;
+           background: #333b48; color: #fff; }
+  .badge.good { background: var(--good); color: #fff; } .badge.bad { background: var(--bad); color: #fff; }
+  .badge.warn { background: var(--warn); color: #fff; }
+  .tabs { margin-left: auto; display: flex; gap: 6px; }
+  .tabs button { font: inherit; font-size: 14px; padding: 4px 12px; border-radius: 6px;
+                 border: 1px solid #556; background: transparent; color: #fff; cursor: pointer; }
+  .tabs button.on { background: #fff; color: var(--ink); }
+  main { display: grid; gap: 12px; padding: 12px; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+  h2 { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+  .wide { grid-column: 1 / -1; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 3px 5px; border-bottom: 1px solid #eceff3; white-space: nowrap; }
+  th { font-size: 13px; color: var(--muted); font-weight: 600; }
+  td.n, th.n { text-align: right; }
+  .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px;
+         background: var(--idle); vertical-align: baseline; }
+  .dot.good { background: var(--good); } .dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); }
+  .good { color: var(--good); } .warn { color: var(--warn); } .bad { color: var(--bad); } .muted { color: var(--muted); }
+  .HIT { color: var(--good); font-weight: 600; } .MISS { color: var(--warn); font-weight: 600; }
+  .REVALIDATED, .EXPIRED { color: var(--info); font-weight: 600; }
+  #events { list-style: none; margin: 0; padding: 0; max-height: 236px; overflow: auto; font-size: 15px; }
+  #events li { padding: 2px 0; border-bottom: 1px solid #f0f2f5; }
+  #events time { color: var(--muted); margin-right: 8px; font-variant-numeric: tabular-nums; }
+  #feed-wrap { max-height: 300px; overflow: auto; }
+  /* topology */
+  svg text { font: 600 15px system-ui, sans-serif; fill: var(--ink); }
+  svg .sub { font-weight: 400; font-size: 12px; fill: var(--muted); }
+  .node rect, .node circle { fill: #fff; stroke: var(--ink); stroke-width: 2; }
+  .node.good rect { fill: #e3f4ea; stroke: var(--good); }
+  .node.warn rect { fill: #fff3d6; stroke: var(--warn); }
+  .node.bad rect  { fill: #fde4e4; stroke: var(--bad); }
+  .node.pulse rect { stroke-width: 5; }
+  .link { stroke: #9aa3af; stroke-width: 3; }
+  .link.transit { stroke: var(--ink); stroke-width: 6; }
+  .link.down { stroke: var(--bad); stroke-dasharray: 8 6; stroke-width: 4; }
+  .path { fill: none; stroke-width: 4; stroke-linejoin: round; opacity: .85; }
+  #results img { max-width: 100%; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  #results { display: none; grid-template-columns: 1fr 1fr; }
+  .spark { vertical-align: middle; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mini-CDN 26 · live</h1>
+  <span id="b-topo" class="badge">topology: ?</span>
+  <span id="b-delay" class="badge">delay: ?</span>
+  <span id="b-dns" class="badge">DNS: ?</span>
+  <span id="b-conn" class="badge">connecting…</span>
+  <span class="tabs"><button id="t-live" class="on">Live</button><button id="t-results">Results</button></span>
+</header>
+
+<main id="live">
+  <section>
+    <h2>Topology · every client→server packet crosses R1 and R2</h2>
+    <svg id="topo" viewBox="0 0 720 380" width="100%" role="img" aria-label="Lab topology">
+      <!-- links -->
+      <line class="link" x1="130" y1="82"  x2="250" y2="192"/>
+      <line class="link" x1="130" y1="192" x2="250" y2="192"/>
+      <line class="link" x1="130" y1="302" x2="250" y2="192"/>
+      <line class="link transit" x1="250" y1="192" x2="450" y2="192"/>
+      <line class="link" id="link-e1" x1="450" y1="192" x2="600" y2="52"/>
+      <line class="link" id="link-e2" x1="450" y1="192" x2="600" y2="122"/>
+      <line class="link" id="link-e3" x1="450" y1="192" x2="600" y2="192"/>
+      <line class="link" x1="450" y1="192" x2="600" y2="272"/>
+      <line class="link" x1="450" y1="192" x2="600" y2="342"/>
+      <!-- client → edge paths chosen by DNS -->
+      <polyline id="path-c1" class="path" stroke="var(--c1)" points=""/>
+      <polyline id="path-c2" class="path" stroke="var(--c2)" points=""/>
+      <polyline id="path-c3" class="path" stroke="var(--c3)" points=""/>
+      <!-- nodes -->
+      <g class="node" id="n-c1"><rect x="20" y="60"  width="110" height="44" rx="8"/><text x="34" y="80">C1</text><text class="sub" x="34" y="97">10.26.10.10</text></g>
+      <g class="node" id="n-c2"><rect x="20" y="170" width="110" height="44" rx="8"/><text x="34" y="190">C2</text><text class="sub" x="34" y="207">10.26.20.10</text></g>
+      <g class="node" id="n-c3"><rect x="20" y="280" width="110" height="44" rx="8"/><text x="34" y="300">C3</text><text class="sub" x="34" y="317">10.26.30.10</text></g>
+      <g class="node"><circle cx="250" cy="192" r="30"/><text x="236" y="198">R1</text></g>
+      <g class="node"><circle cx="450" cy="192" r="30"/><text x="436" y="198">R2</text></g>
+      <text class="sub" x="300" y="180">transit 10.26.254.0/30</text>
+      <g class="node" id="n-e1"><rect x="600" y="30"  width="110" height="44" rx="8"/><text x="612" y="50">E1</text><text class="sub" x="612" y="67" id="s-e1">10.26.110.10</text></g>
+      <g class="node" id="n-e2"><rect x="600" y="100" width="110" height="44" rx="8"/><text x="612" y="120">E2</text><text class="sub" x="612" y="137" id="s-e2">10.26.120.10</text></g>
+      <g class="node" id="n-e3"><rect x="600" y="170" width="110" height="44" rx="8"/><text x="612" y="190">E3</text><text class="sub" x="612" y="207" id="s-e3">10.26.130.10</text></g>
+      <g class="node" id="n-origin"><rect x="600" y="250" width="110" height="44" rx="8"/><text x="612" y="270">Origin</text><text class="sub" x="612" y="287">10.26.40.10</text></g>
+      <g class="node"><rect x="600" y="320" width="110" height="44" rx="8"/><text x="612" y="340">DNS</text><text class="sub" x="612" y="357">10.26.40.53</text></g>
+    </svg>
+  </section>
+
+  <section>
+    <h2>DNS answers for cdn.lab.test (TTL 5 s)</h2>
+    <table id="dns"><thead><tr><th>Client subnet</th><th>Sent to</th><th class="n">Answered</th></tr></thead><tbody></tbody></table>
+    <h2 style="margin-top:14px">Edge health (probe /healthz every 1 s)</h2>
+    <table id="health"><thead><tr><th>Edge</th><th>Cable</th><th>Health</th></tr></thead><tbody></tbody></table>
+    <h2 style="margin-top:14px">Events</h2>
+    <ul id="events"></ul>
+  </section>
+
+  <section class="wide">
+    <h2>Edge caches and origin · since the lab was built</h2>
+    <table id="caches"><thead><tr><th>Server</th><th class="n">Requests</th><th class="n">HIT</th><th class="n">MISS</th>
+      <th class="n">REVALIDATED</th><th class="n">Errors</th><th class="n">Hit ratio</th><th class="n">Objects cached</th></tr></thead><tbody></tbody></table>
+    <p id="origin" style="margin:8px 0 0"></p>
+  </section>
+
+  <section>
+    <h2>Requests (newest first)</h2>
+    <div id="feed-wrap"><table id="feed"><thead><tr><th>Time</th><th>Client</th><th>Server</th><th>Object</th>
+      <th>Result</th><th class="n">Server time</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section>
+    <h2>Client latency · <span id="run" class="muted" style="text-transform:none;letter-spacing:0"></span></h2>
+    <table id="clients"><thead><tr><th>Client</th><th>Last 60 requests</th><th class="n">p50</th><th class="n">p95</th>
+      <th class="n">Attempts</th><th class="n">Failed</th></tr></thead><tbody></tbody></table>
+    <p class="muted" style="font-size:14px;margin:8px 0 0">Measured by the workload clients (scripts/run_workload.sh, experiment.py), end to end.</p>
+  </section>
+</main>
+
+<main id="results">
+  <section><h2>Cache hit ratio</h2><img alt="Hit ratio plot" loading="lazy" src="/plots/hit_ratio.png"></section>
+  <section><h2>Response time</h2><img alt="Latency plot" loading="lazy" src="/plots/latency.png"></section>
+  <section><h2>Cache occupancy</h2><img alt="Occupancy plot" loading="lazy" src="/plots/occupancy.png"></section>
+  <section><h2>E1 failure</h2><img alt="Failover plot" loading="lazy" src="/plots/failover.png"></section>
+</main>
+
+<script>
+"use strict";
+const EDGES = ["e1", "e2", "e3"], CLIENTS = ["c1", "c2", "c3"];
+const SUBNET = { c1: "10.26.10.0/24", c2: "10.26.20.0/24", c3: "10.26.30.0/24" };
+const CLIENT_XY = { c1: [130, 82], c2: [130, 192], c3: [130, 302] };
+const SERVER_XY = { e1: [600, 52], e2: [600, 122], e3: [600, 192] };
+const OFFSET = { c1: -7, c2: 0, c3: 7 };  // keep the three coloured paths apart
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const clock = (t) => t ? new Date(t * 1000).toLocaleTimeString([], { hour12: false }) : "–";
+const ago = (now, t) => {
+  if (!t) return "–";
+  const d = Math.max(0, now - t);
+  if (d < 120) return `${d.toFixed(1)} s ago`;
+  if (d < 7200) return `${Math.round(d / 60)} min ago`;
+  return `at ${clock(t)}`;  // old data, e.g. a replayed run
+};
+const pct = (v) => v == null ? "–" : `${(v * 100).toFixed(1)}%`;
+const ms = (v) => v == null ? "–" : `${v.toFixed(1)} ms`;
+let lastRequests = {};
+
+function badge(el, text, cls) { el.textContent = text; el.className = "badge " + (cls || ""); }
+
+function healthClass(e) {
+  if (e.healthy === false) return "bad";
+  if (e.link === false || e.failures > 0) return "warn";
+  if (e.healthy === true) return "good";
+  return "";
+}
+
+function healthText(e) {
+  if (e.healthy === false) return `<span class="bad">EXCLUDED</span>`;
+  if (e.failures > 0) return `<span class="warn">failing ${e.failures}/3 (${esc(e.error)})</span>`;
+  if (e.healthy === true) return `<span class="good">healthy</span>`;
+  return `<span class="muted">unknown</span>`;
+}
+
+function renderTopology(s) {
+  for (const name of EDGES) {
+    const e = s.edges[name];
+    const node = $("n-" + name);
+    node.setAttribute("class", "node " + healthClass(e));
+    $("link-" + name).setAttribute("class", "link" + (e.link === false ? " down" : ""));
+    if (lastRequests[name] !== undefined && e.requests > lastRequests[name]) {
+      node.classList.add("pulse");
+      setTimeout(() => node.classList.remove("pulse"), 350);
+    }
+    lastRequests[name] = e.requests;
+  }
+  for (const c of CLIENTS) {
+    const edge = s.clients[c].dns.edge, line = $("path-" + c), d = OFFSET[c];
+    if (!edge || !SERVER_XY[edge]) { line.setAttribute("points", ""); continue; }
+    const [cx, cy] = CLIENT_XY[c], [ex, ey] = SERVER_XY[edge];
+    line.setAttribute("points", `${cx},${cy} 250,${192 + d} 450,${192 + d} ${ex},${ey + d}`);
+  }
+}
+
+function renderPanels(s) {
+  const t = s.topology;
+  badge($("b-topo"), "topology: " + (t.up ? "UP" : "DOWN"), t.up ? "good" : "bad");
+  badge($("b-delay"), "delay: " + (t.up ? (t.profile || "none") : "–"));
+  const dnsAge = s.dns_t ? s.now - s.dns_t : null;
+  badge($("b-dns"), "DNS: " + (s.dns_t ? "last answer " + ago(s.now, s.dns_t) : "no answers yet"),
+        dnsAge != null && dnsAge < 15 ? "good" : "");
+
+  $("dns").tBodies[0].innerHTML = CLIENTS.map((c) => {
+    const d = s.clients[c].dns;
+    const to = d.rcode === 2 ? `<span class="bad">SERVFAIL</span>`
+             : d.edge ? `<b style="color:var(--${c})">${d.edge.toUpperCase()}</b>` : "–";
+    return `<tr><td>${c.toUpperCase()} ${SUBNET[c]}</td><td>${to}</td><td class="n">${ago(s.now, d.t)}</td></tr>`;
+  }).join("");
+
+  $("health").tBodies[0].innerHTML = EDGES.map((name) => {
+    const e = s.edges[name];
+    const cable = e.link == null ? `<span class="muted">?</span>`
+                : e.link ? "plugged in" : `<span class="bad">UNPLUGGED</span>`;
+    return `<tr><td><span class="dot ${healthClass(e)}"></span>${name.toUpperCase()}</td><td>${cable}</td><td>${healthText(e)}</td></tr>`;
+  }).join("");
+
+  $("events").innerHTML = s.events.map((ev) =>
+    `<li><time>${clock(ev.t)}</time><span class="${ev.kind}">${esc(ev.text)}</span></li>`).join("");
+
+  $("caches").tBodies[0].innerHTML = EDGES.map((name) => {
+    const e = s.edges[name], st = e.status;
+    return `<tr><td><span class="dot ${healthClass(e)}"></span>${name.toUpperCase()}</td><td class="n">${e.requests}</td>
+      <td class="n HIT">${st.HIT || 0}</td><td class="n MISS">${st.MISS || 0}</td><td class="n REVALIDATED">${st.REVALIDATED || 0}</td>
+      <td class="n">${e.errors}</td><td class="n"><b>${pct(e.hit_ratio)}</b></td><td class="n">${e.objects ?? "–"}</td></tr>`;
+  }).join("");
+  const o = s.origin;
+  $("origin").innerHTML = `<b>Origin</b>: ${o.requests} requests (${o.from_edges} from edges, ${o.direct} direct from clients,
+    ${o.not_modified} answered 304) · ${(o.bytes / 1048576).toFixed(1)} MiB sent ·
+    origin offload <b>${pct(o.offload)}</b> <span class="muted">(share of edge requests the origin never saw)</span>`;
+
+  $("feed").tBodies[0].innerHTML = s.feed.map((f) => {
+    const result = f.error ? `<span class="bad">FAILED ${esc(f.error)}</span>`
+                 : `${f.status} <span class="${esc(f.cache)}">${f.cache === "-" ? "" : esc(f.cache)}</span>`;
+    return `<tr><td>${clock(f.t)}</td><td>${esc(String(f.client).toUpperCase())}</td><td>${esc(String(f.server).toUpperCase())}</td>
+      <td>${esc(f.uri)}</td><td>${result}</td><td class="n">${f.error ? "–" : ms(f.ms)}</td></tr>`;
+  }).join("");
+
+  $("run").textContent = s.run ? "run " + s.run : "no workload run yet";
+  $("clients").tBodies[0].innerHTML = CLIENTS.map((c) => {
+    const k = s.clients[c];
+    return `<tr><td><b style="color:var(--${c})">${c.toUpperCase()}</b></td><td>${spark(k.latency, `var(--${c})`)}</td>
+      <td class="n">${ms(k.p50_ms)}</td><td class="n">${ms(k.p95_ms)}</td><td class="n">${k.attempts}</td>
+      <td class="n ${k.failed ? "bad" : ""}">${k.failed}</td></tr>`;
+  }).join("");
+}
+
+function spark(values, colour) {
+  const w = 120, h = 28;
+  if (!values.length) return `<span class="muted">–</span>`;
+  const max = Math.max(...values, 1);
+  const step = values.length > 1 ? w / (values.length - 1) : 0;
+  const pts = values.map((v, i) => `${(i * step).toFixed(1)},${(h - 2 - (v / max) * (h - 4)).toFixed(1)}`).join(" ");
+  return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline fill="none" stroke="${colour}" stroke-width="2" points="${pts}"/></svg>
+    <span class="muted" style="font-size:12px"> ≤${max.toFixed(0)}</span>`;
+}
+
+function render(s) { renderTopology(s); renderPanels(s); }
+
+// Live updates: Server-Sent Events, falling back to polling while the stream is down.
+let pollTimer = null;
+function poll() { fetch("/api/state").then((r) => r.json()).then(render).catch(() => {}); }
+function connect() {
+  const es = new EventSource("/api/stream");
+  es.onopen = () => { badge($("b-conn"), "live", "good"); clearInterval(pollTimer); pollTimer = null; };
+  es.onmessage = (m) => render(JSON.parse(m.data));
+  es.onerror = () => {
+    badge($("b-conn"), "reconnecting…", "warn");
+    if (!pollTimer) pollTimer = setInterval(poll, 1000);
+  };
+}
+connect();
+
+// Tabs
+function show(tab) {
+  $("live").style.display = tab === "live" ? "grid" : "none";
+  $("results").style.display = tab === "results" ? "grid" : "none";
+  $("t-live").classList.toggle("on", tab === "live");
+  $("t-results").classList.toggle("on", tab === "results");
+}
+$("t-live").onclick = () => show("live");
+$("t-results").onclick = () => show("results");
+</script>
+</body>
+</html>

@@ -101,7 +101,7 @@ C3: 10.26.30.10/24                        E3: 10.26.130.10/24
 5. **No hidden retries**: Failures count as attempts. Never retry silently or discard errors.
 6. **Independent edge caches**: Each edge has its own cache volume. They don't share state.
 7. **Cache key = URI**: The proxy_cache_key is `$uri`, not the full request.
-8. **Standard library only**: No pip dependencies for core code (DNS uses stdlib, not dnslib).
+8. **Standard library only**: No pip dependencies for core code (DNS uses stdlib, not dnslib). Sole exception: the optional demo dashboard's web layer uses FastAPI + uvicorn (decision 2026-11-30, see docs/DASHBOARD_PLAN.md).
 
 ## How each component works
 

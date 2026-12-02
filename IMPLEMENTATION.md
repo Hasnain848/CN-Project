@@ -147,6 +147,10 @@ Deliverables: final README, technical report, topology diagram, annotated packet
 - [ ] Update the topology diagram to match the implemented addressing, ports, and interfaces.
 - [ ] Write the technical report and complete the AI-use disclosure under course policy.
 - [ ] Reproduce the POC from a clean Linux environment and rehearse failure recovery.
+- [x] Scripted live demonstration: `scripts/demo.sh` (9 steps) and the runbook [docs/DEMO.md](docs/DEMO.md). Parsers checked against saved runs; full run on the lab laptop still pending.
+- [ ] Rehearse `sudo bash scripts/demo.sh` end to end twice and keep a transcript as a fallback.
+- [x] Read-only live dashboard (FastAPI web layer, standard-library collector): `src/dashboard/`, 27 tests; plan in [docs/DASHBOARD_PLAN.md](docs/DASHBOARD_PLAN.md). D1-D5 done and checked on replayed runs.
+- [ ] Dashboard D6: run it under sudo beside `demo.sh` on the live lab and check the acceptance list in the plan.
 
 Acceptance: another group can reproduce the setup and experiments using the delivered files.
 

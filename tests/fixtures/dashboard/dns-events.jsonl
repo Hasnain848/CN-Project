@@ -1,0 +1,174 @@
+{"t": 1795874793.2438436, "mono": 60544.36080509, "event": "start", "domain": "cdn.lab.test", "ttl": 5, "healthy": ["e1", "e2", "e3"]}
+{"t": 1795874930.5038555, "mono": 60681.620815812, "event": "probe", "edge": "e1", "ok": true, "error": "", "duration_ms": 20.866, "healthy": true}
+{"t": 1795874931.6474326, "mono": 60682.764392783, "event": "probe", "edge": "e1", "ok": true, "error": "", "duration_ms": 21.062, "healthy": true}
+{"t": 1795874932.518303, "mono": 60683.635263662, "event": "query", "client": "10.26.10.10", "proto": "udp", "qname": "cdn.lab.test", "qtype": 1, "rcode": 0, "answers": ["10.26.110.10"], "selected": "e1", "healthy": ["e1", "e2", "e3"]}
+{"t": 1795874932.7914164, "mono": 60683.908376671, "event": "probe", "edge": "e1", "ok": true, "error": "", "duration_ms": 21.218, "healthy": true}
+{"t": 1795874933.9354227, "mono": 60685.052383214, "event": "probe", "edge": "e1", "ok": true, "error": "", "duration_ms": 21.396, "healthy": true}
+{"t": 1795874935.0793123, "mono": 60686.196272859, "event": "probe", "edge": "e1", "ok": true, "error": "", "duration_ms": 21.127, "healthy": true}
+{"t": 1795874936.7241104, "mono": 60687.841070711, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.362, "healthy": true}
+{"t": 1795874938.3484774, "mono": 60689.465437846, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.213, "healthy": true}
+{"t": 1795874938.7335515, "mono": 60689.850512151, "event": "query", "client": "10.26.10.10", "proto": "udp", "qname": "cdn.lab.test", "qtype": 1, "rcode": 0, "answers": ["10.26.110.10"], "selected": "e1", "healthy": ["e1", "e2", "e3"]}
+{"t": 1795874939.973199, "mono": 60691.09015929, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.166, "healthy": false}
+{"t": 1795874939.9732292, "mono": 60691.090189384, "event": "health", "edge": "e1", "state": "excluded"}
+{"t": 1795874941.5974116, "mono": 60692.714371983, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 500.85, "healthy": false}
+{"t": 1795874943.2215025, "mono": 60694.338462911, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 500.813, "healthy": false}
+{"t": 1795874943.7415097, "mono": 60694.858470684, "event": "query", "client": "10.26.10.10", "proto": "udp", "qname": "cdn.lab.test", "qtype": 1, "rcode": 0, "answers": ["10.26.120.10"], "selected": "e2", "healthy": ["e2", "e3"]}
+{"t": 1795874944.8461816, "mono": 60695.96314199, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.276, "healthy": false}
+{"t": 1795874946.4709275, "mono": 60697.587887731, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.187, "healthy": false}
+{"t": 1795874948.096152, "mono": 60699.213112428, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.054, "healthy": false}
+{"t": 1795874948.8198273, "mono": 60699.936787788, "event": "query", "client": "10.26.10.10", "proto": "udp", "qname": "cdn.lab.test", "qtype": 1, "rcode": 0, "answers": ["10.26.120.10"], "selected": "e2", "healthy": ["e2", "e3"]}
+{"t": 1795874949.7201695, "mono": 60700.837129918, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.051, "healthy": false}
+{"t": 1795874951.3440142, "mono": 60702.460974403, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.156, "healthy": false}
+{"t": 1795874952.967186, "mono": 60704.084146357, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.171, "healthy": false}
+{"t": 1795874953.8228328, "mono": 60704.939793494, "event": "query", "client": "10.26.10.10", "proto": "udp", "qname": "cdn.lab.test", "qtype": 1, "rcode": 0, "answers": ["10.26.120.10"], "selected": "e2", "healthy": ["e2", "e3"]}
+{"t": 1795874954.5911734, "mono": 60705.708133916, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.064, "healthy": false}
+{"t": 1795874956.2163837, "mono": 60707.333344199, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.079, "healthy": false}
+{"t": 1795874957.840334, "mono": 60708.957294194, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 500.87, "healthy": false}
+{"t": 1795874958.8446124, "mono": 60709.961572957, "event": "query", "client": "10.26.10.10", "proto": "udp", "qname": "cdn.lab.test", "qtype": 1, "rcode": 0, "answers": ["10.26.120.10"], "selected": "e2", "healthy": ["e2", "e3"]}
+{"t": 1795874959.4650571, "mono": 60710.582017579, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.285, "healthy": false}
+{"t": 1795874961.089347, "mono": 60712.206307336, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 500.801, "healthy": false}
+{"t": 1795874962.7134707, "mono": 60713.83043116, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.219, "healthy": false}
+{"t": 1795874963.8580341, "mono": 60714.974994907, "event": "query", "client": "10.26.10.10", "proto": "udp", "qname": "cdn.lab.test", "qtype": 1, "rcode": 0, "answers": ["10.26.120.10"], "selected": "e2", "healthy": ["e2", "e3"]}
+{"t": 1795874964.3372047, "mono": 60715.454165144, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.143, "healthy": false}
+{"t": 1795874965.9611535, "mono": 60717.078114007, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 500.881, "healthy": false}
+{"t": 1795874967.5853636, "mono": 60718.702324338, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 500.936, "healthy": false}
+{"t": 1795874968.8700256, "mono": 60719.986986464, "event": "query", "client": "10.26.10.10", "proto": "udp", "qname": "cdn.lab.test", "qtype": 1, "rcode": 0, "answers": ["10.26.120.10"], "selected": "e2", "healthy": ["e2", "e3"]}
+{"t": 1795874969.2093852, "mono": 60720.326345623, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.068, "healthy": false}
+{"t": 1795874970.834306, "mono": 60721.951266361, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.276, "healthy": false}
+{"t": 1795874972.4591532, "mono": 60723.57611365, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.27, "healthy": false}
+{"t": 1795874973.9652488, "mono": 60725.082209519, "event": "query", "client": "10.26.10.10", "proto": "udp", "qname": "cdn.lab.test", "qtype": 1, "rcode": 0, "answers": ["10.26.120.10"], "selected": "e2", "healthy": ["e2", "e3"]}
+{"t": 1795874974.0840995, "mono": 60725.201060008, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.272, "healthy": false}
+{"t": 1795874975.7088232, "mono": 60726.82578357, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.176, "healthy": false}
+{"t": 1795874977.3330884, "mono": 60728.450067331, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 500.894, "healthy": false}
+{"t": 1795874978.9569101, "mono": 60730.073870515, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.081, "healthy": false}
+{"t": 1795874978.9876883, "mono": 60730.10464906, "event": "query", "client": "10.26.10.10", "proto": "udp", "qname": "cdn.lab.test", "qtype": 1, "rcode": 0, "answers": ["10.26.120.10"], "selected": "e2", "healthy": ["e2", "e3"]}
+{"t": 1795874980.5803256, "mono": 60731.697286129, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.009, "healthy": false}
+{"t": 1795874982.2042618, "mono": 60733.32122231, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.107, "healthy": false}
+{"t": 1795874983.8290882, "mono": 60734.946048858, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.045, "healthy": false}
+{"t": 1795874984.1001902, "mono": 60735.217151018, "event": "query", "client": "10.26.10.10", "proto": "udp", "qname": "cdn.lab.test", "qtype": 1, "rcode": 0, "answers": ["10.26.120.10"], "selected": "e2", "healthy": ["e2", "e3"]}
+{"t": 1795874985.4532382, "mono": 60736.570198569, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 500.873, "healthy": false}
+{"t": 1795874987.0779688, "mono": 60738.194929458, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.192, "healthy": false}
+{"t": 1795874988.7019186, "mono": 60739.818879225, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.034, "healthy": false}
+{"t": 1795874989.1482615, "mono": 60740.265222311, "event": "query", "client": "10.26.10.10", "proto": "udp", "qname": "cdn.lab.test", "qtype": 1, "rcode": 0, "answers": ["10.26.120.10"], "selected": "e2", "healthy": ["e2", "e3"]}
+{"t": 1795874990.3266077, "mono": 60741.443567934, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.308, "healthy": false}
+{"t": 1795874991.951369, "mono": 60743.068329327, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.28, "healthy": false}
+{"t": 1795874993.575306, "mono": 60744.692266525, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.199, "healthy": false}
+{"t": 1795874994.2067933, "mono": 60745.323753921, "event": "query", "client": "10.26.10.10", "proto": "udp", "qname": "cdn.lab.test", "qtype": 1, "rcode": 0, "answers": ["10.26.120.10"], "selected": "e2", "healthy": ["e2", "e3"]}
+{"t": 1795874995.1994371, "mono": 60746.316397501, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.203, "healthy": false}
+{"t": 1795874996.8242903, "mono": 60747.941250778, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.082, "healthy": false}
+{"t": 1795874998.4479444, "mono": 60749.564904844, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 500.604, "healthy": false}
+{"t": 1795874999.331555, "mono": 60750.44851554, "event": "query", "client": "10.26.10.10", "proto": "udp", "qname": "cdn.lab.test", "qtype": 1, "rcode": 0, "answers": ["10.26.120.10"], "selected": "e2", "healthy": ["e2", "e3"]}
+{"t": 1795875000.0721745, "mono": 60751.189135087, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.019, "healthy": false}
+{"t": 1795875001.696403, "mono": 60752.81336351, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 500.665, "healthy": false}
+{"t": 1795875003.3203743, "mono": 60754.437334798, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 500.588, "healthy": false}
+{"t": 1795875004.4284441, "mono": 60755.545404808, "event": "query", "client": "10.26.10.10", "proto": "udp", "qname": "cdn.lab.test", "qtype": 1, "rcode": 0, "answers": ["10.26.120.10"], "selected": "e2", "healthy": ["e2", "e3"]}
+{"t": 1795875004.9448724, "mono": 60756.061832967, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.113, "healthy": false}
+{"t": 1795875006.568197, "mono": 60757.685157475, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 500.516, "healthy": false}
+{"t": 1795875008.192268, "mono": 60759.309228099, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.097, "healthy": false}
+{"t": 1795875009.479654, "mono": 60760.59661487, "event": "query", "client": "10.26.10.10", "proto": "udp", "qname": "cdn.lab.test", "qtype": 1, "rcode": 0, "answers": ["10.26.120.10"], "selected": "e2", "healthy": ["e2", "e3"]}
+{"t": 1795875009.8163574, "mono": 60760.933317934, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 500.943, "healthy": false}
+{"t": 1795875011.4412978, "mono": 60762.558258043, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.302, "healthy": false}
+{"t": 1795875013.0655813, "mono": 60764.1825418, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.028, "healthy": false}
+{"t": 1795875014.5075173, "mono": 60765.624478126, "event": "query", "client": "10.26.10.10", "proto": "udp", "qname": "cdn.lab.test", "qtype": 1, "rcode": 0, "answers": ["10.26.120.10"], "selected": "e2", "healthy": ["e2", "e3"]}
+{"t": 1795875014.689276, "mono": 60765.806236207, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 500.984, "healthy": false}
+{"t": 1795875016.3133726, "mono": 60767.430333093, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.001, "healthy": false}
+{"t": 1795875017.9374018, "mono": 60769.054362117, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.078, "healthy": false}
+{"t": 1795875019.5613863, "mono": 60770.678346648, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.224, "healthy": false}
+{"t": 1795875019.584886, "mono": 60770.701846782, "event": "query", "client": "10.26.10.10", "proto": "udp", "qname": "cdn.lab.test", "qtype": 1, "rcode": 0, "answers": ["10.26.120.10"], "selected": "e2", "healthy": ["e2", "e3"]}
+{"t": 1795875021.185013, "mono": 60772.30197344, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.028, "healthy": false}
+{"t": 1795875022.8089187, "mono": 60773.925879079, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.209, "healthy": false}
+{"t": 1795875024.4331934, "mono": 60775.550153801, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.168, "healthy": false}
+{"t": 1795875024.7108982, "mono": 60775.827858807, "event": "query", "client": "10.26.10.10", "proto": "udp", "qname": "cdn.lab.test", "qtype": 1, "rcode": 0, "answers": ["10.26.120.10"], "selected": "e2", "healthy": ["e2", "e3"]}
+{"t": 1795875026.0573683, "mono": 60777.174328754, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.258, "healthy": false}
+{"t": 1795875027.6821852, "mono": 60778.799145484, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.02, "healthy": false}
+{"t": 1795875029.3067365, "mono": 60780.423696861, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 500.993, "healthy": false}
+{"t": 1795875029.75056, "mono": 60780.867520661, "event": "query", "client": "10.26.10.10", "proto": "udp", "qname": "cdn.lab.test", "qtype": 1, "rcode": 0, "answers": ["10.26.120.10"], "selected": "e2", "healthy": ["e2", "e3"]}
+{"t": 1795875030.9303524, "mono": 60782.047312832, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 500.752, "healthy": false}
+{"t": 1795875032.5541587, "mono": 60783.671119119, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.025, "healthy": false}
+{"t": 1795875034.177775, "mono": 60785.294735338, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.081, "healthy": false}
+{"t": 1795875034.8038728, "mono": 60785.920833324, "event": "query", "client": "10.26.10.10", "proto": "udp", "qname": "cdn.lab.test", "qtype": 1, "rcode": 0, "answers": ["10.26.120.10"], "selected": "e2", "healthy": ["e2", "e3"]}
+{"t": 1795875035.8015778, "mono": 60786.918538174, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 500.924, "healthy": false}
+{"t": 1795875037.4262457, "mono": 60788.543206037, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.154, "healthy": false}
+{"t": 1795875039.0516968, "mono": 60790.168657147, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.198, "healthy": false}
+{"t": 1795875040.6763248, "mono": 60791.793285182, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 500.83, "healthy": false}
+{"t": 1795875042.3014317, "mono": 60793.418391824, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.044, "healthy": false}
+{"t": 1795875043.926055, "mono": 60795.043015542, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.209, "healthy": false}
+{"t": 1795875045.5512402, "mono": 60796.668200705, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.046, "healthy": false}
+{"t": 1795875047.1770077, "mono": 60798.293967971, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.219, "healthy": false}
+{"t": 1795875048.8021908, "mono": 60799.919151091, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.254, "healthy": false}
+{"t": 1795875050.4269464, "mono": 60801.543906694, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.067, "healthy": false}
+{"t": 1795875052.0513098, "mono": 60803.168270264, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.013, "healthy": false}
+{"t": 1795875053.675614, "mono": 60804.792574596, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.269, "healthy": false}
+{"t": 1795875055.3009853, "mono": 60806.417945883, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.23, "healthy": false}
+{"t": 1795875056.9266086, "mono": 60808.043569171, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.231, "healthy": false}
+{"t": 1795875058.5510309, "mono": 60809.667991279, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.171, "healthy": false}
+{"t": 1795875060.1756282, "mono": 60811.292588871, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.279, "healthy": false}
+{"t": 1795875061.801168, "mono": 60812.91812831, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.062, "healthy": false}
+{"t": 1795875063.4259398, "mono": 60814.542900122, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.218, "healthy": false}
+{"t": 1795875065.0513952, "mono": 60816.168355391, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.149, "healthy": false}
+{"t": 1795875066.6770265, "mono": 60817.793987035, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.052, "healthy": false}
+{"t": 1795875068.3016155, "mono": 60819.41857585, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.256, "healthy": false}
+{"t": 1795875069.9264061, "mono": 60821.043366543, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.089, "healthy": false}
+{"t": 1795875071.5515168, "mono": 60822.668477019, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.256, "healthy": false}
+{"t": 1795875073.176339, "mono": 60824.293299348, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.238, "healthy": false}
+{"t": 1795875074.8013709, "mono": 60825.918331221, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.188, "healthy": false}
+{"t": 1795875076.4259784, "mono": 60827.54293871, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.282, "healthy": false}
+{"t": 1795875078.0509102, "mono": 60829.167870643, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.155, "healthy": false}
+{"t": 1795875079.676164, "mono": 60830.793124378, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.017, "healthy": false}
+{"t": 1795875081.3010948, "mono": 60832.418054979, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.25, "healthy": false}
+{"t": 1795875082.9262092, "mono": 60834.043169637, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.14, "healthy": false}
+{"t": 1795875084.5512989, "mono": 60835.668259124, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.234, "healthy": false}
+{"t": 1795875086.1763139, "mono": 60837.293274137, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.047, "healthy": false}
+{"t": 1795875087.8011215, "mono": 60838.918082023, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 500.505, "healthy": false}
+{"t": 1795875089.426263, "mono": 60840.543223362, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.253, "healthy": false}
+{"t": 1795875091.0512607, "mono": 60842.168221049, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.014, "healthy": false}
+{"t": 1795875092.676435, "mono": 60843.7933953, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.188, "healthy": false}
+{"t": 1795875094.3006775, "mono": 60845.41763813, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.173, "healthy": false}
+{"t": 1795875095.9263709, "mono": 60847.043331208, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.257, "healthy": false}
+{"t": 1795875097.551785, "mono": 60848.668745318, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.247, "healthy": false}
+{"t": 1795875099.1778016, "mono": 60850.294762111, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.276, "healthy": false}
+{"t": 1795875100.8022404, "mono": 60851.919200623, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.083, "healthy": false}
+{"t": 1795875102.42702, "mono": 60853.543980448, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.034, "healthy": false}
+{"t": 1795875104.052434, "mono": 60855.169394298, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.255, "healthy": false}
+{"t": 1795875105.6779284, "mono": 60856.7948888, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.187, "healthy": false}
+{"t": 1795875107.3032813, "mono": 60858.420241748, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.312, "healthy": false}
+{"t": 1795875108.9282134, "mono": 60860.045173799, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.093, "healthy": false}
+{"t": 1795875110.5531745, "mono": 60861.670135035, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.169, "healthy": false}
+{"t": 1795875112.1788323, "mono": 60863.295792772, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.196, "healthy": false}
+{"t": 1795875113.8046622, "mono": 60864.921622923, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.111, "healthy": false}
+{"t": 1795875115.4299693, "mono": 60866.546929833, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 500.961, "healthy": false}
+{"t": 1795875117.0556362, "mono": 60868.172596625, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.226, "healthy": false}
+{"t": 1795875118.6811392, "mono": 60869.798099634, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.306, "healthy": false}
+{"t": 1795875120.3064086, "mono": 60871.423369175, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.23, "healthy": false}
+{"t": 1795875121.9324577, "mono": 60873.049418155, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.107, "healthy": false}
+{"t": 1795875123.558137, "mono": 60874.67509713, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.278, "healthy": false}
+{"t": 1795875125.1833713, "mono": 60876.300331666, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.206, "healthy": false}
+{"t": 1795875126.8089027, "mono": 60877.92586309, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.255, "healthy": false}
+{"t": 1795875128.4336488, "mono": 60879.550609246, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 500.904, "healthy": false}
+{"t": 1795875130.059035, "mono": 60881.175995567, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.274, "healthy": false}
+{"t": 1795875131.684151, "mono": 60882.801111313, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.371, "healthy": false}
+{"t": 1795875133.3096566, "mono": 60884.426617081, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.256, "healthy": false}
+{"t": 1795875134.9347773, "mono": 60886.051737778, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.329, "healthy": false}
+{"t": 1795875136.559945, "mono": 60887.676905501, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.171, "healthy": false}
+{"t": 1795875138.1842017, "mono": 60889.301161986, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.062, "healthy": false}
+{"t": 1795875139.808873, "mono": 60890.925833462, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.239, "healthy": false}
+{"t": 1795875141.4333222, "mono": 60892.550282684, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 500.424, "healthy": false}
+{"t": 1795875143.0581553, "mono": 60894.175115752, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.089, "healthy": false}
+{"t": 1795875144.6824589, "mono": 60895.799419325, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.258, "healthy": false}
+{"t": 1795875146.3067229, "mono": 60897.423683306, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.124, "healthy": false}
+{"t": 1795875147.932344, "mono": 60899.049304546, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.022, "healthy": false}
+{"t": 1795875149.557525, "mono": 60900.674485435, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.208, "healthy": false}
+{"t": 1795875151.1829755, "mono": 60902.299935744, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.219, "healthy": false}
+{"t": 1795875152.8077333, "mono": 60903.9246935, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.286, "healthy": false}
+{"t": 1795875154.4331236, "mono": 60905.550083955, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.151, "healthy": false}
+{"t": 1795875156.0580375, "mono": 60907.174997865, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 500.992, "healthy": false}
+{"t": 1795875157.6823542, "mono": 60908.799314618, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 500.495, "healthy": false}
+{"t": 1795875159.3063986, "mono": 60910.423359123, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 500.509, "healthy": false}
+{"t": 1795875160.9320168, "mono": 60912.048977202, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.238, "healthy": false}
+{"t": 1795875162.5565348, "mono": 60913.673495159, "event": "probe", "edge": "e1", "ok": false, "error": "URLError", "duration_ms": 501.291, "healthy": false}
+{"t": 1795875163.701588, "mono": 60914.81854848, "event": "probe", "edge": "e1", "ok": true, "error": "", "duration_ms": 21.298, "healthy": false}
+{"t": 1795875164.8461676, "mono": 60915.963128016, "event": "probe", "edge": "e1", "ok": true, "error": "", "duration_ms": 21.324, "healthy": true}
+{"t": 1795875164.8462017, "mono": 60915.963161904, "event": "health", "edge": "e1", "state": "restored"}
+{"t": 1795875164.904887, "mono": 60916.021847981, "event": "query", "client": "10.26.10.10", "proto": "udp", "qname": "cdn.lab.test", "qtype": 1, "rcode": 0, "answers": ["10.26.110.10"], "selected": "e1", "healthy": ["e1", "e2", "e3"]}
+{"t": 1795875165.990498, "mono": 60917.107458418, "event": "probe", "edge": "e1", "ok": true, "error": "", "duration_ms": 21.296, "healthy": true}
+{"t": 1795875167.1350377, "mono": 60918.251998019, "event": "probe", "edge": "e1", "ok": true, "error": "", "duration_ms": 21.149, "healthy": true}

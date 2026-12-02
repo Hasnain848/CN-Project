@@ -99,3 +99,4 @@ Active latency-based routing, anycast/OSPF, a purge API, and additional eviction
 | 2026-11-20 | Use stdlib DNS implementation instead of dnslib | Eliminates the only external dependency; full DNS wire protocol implemented |
 | 2026-11-20 | Select seeds 42, 137, 2026 for reproducible experiments | Arbitrary but recorded; 2026 matches course year |
 | 2026-11-20 | Default edge cache to 50% (34560k); sizing guide in edge.conf | Overshoot calibration deferred to Linux testing |
+| 2026-11-30 | Optional demo dashboard uses FastAPI + uvicorn (Fedora packages); its log-reading core stays standard library | The team must be able to explain the web layer in the viva; FastAPI routes are easier to read than `http.server`. Lab, DNS, workload and experiment code remain standard library only |
